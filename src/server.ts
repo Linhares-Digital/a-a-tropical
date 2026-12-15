@@ -3,12 +3,26 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
+type D1Database = {
+  prepare: (query: string) => {
+    bind: (...values: unknown[]) => any;
+    first: <T = Record<string, unknown>>() => Promise<T | null>;
+    all: <T = Record<string, unknown>>() => Promise<{ results: T[] }>;
+    run: () => Promise<unknown>;
+  };
+};
+type Env = {
+  DB?: D1Database;
+  MP_ACCESS_TOKEN?: string;
+  MP_WEBHOOK_SECRET?: string;
+  ADMIN_TOKEN?: string;
+  PUBLIC_SITE_URL?: string;
+};
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
-
 async function getServerEntry(): Promise<ServerEntry> {
   if (!serverEntryPromise) {
     serverEntryPromise = import("@tanstack/react-start/server-entry").then(
@@ -18,47 +32,185 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-// h3 swallows in-handler throws into a normal 500 Response with body
-// {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const validStatuses = new Set(["received", "paid", "preparing", "out_for_delivery", "completed", "cancelled"]);
+const money = (value: unknown) => Number(value);
+
+async function api(request: Request, env: Env): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/")) return null;
+  if (!env.DB) return json({ error: "Banco de dados Cloudflare D1 não está vinculado ao Worker." }, 503);
+
+  if (url.pathname === "/api/health" && request.method === "GET") {
+    return json({ ok: true, backend: "Cloudflare Workers", database: "D1" });
+  }
+
+  if (url.pathname === "/api/orders" && request.method === "POST") {
+    if (!env.MP_ACCESS_TOKEN) return json({ error: "O Mercado Pago ainda não foi configurado no Cloudflare. O pedido não foi enviado." }, 503);
+    let body: any;
+    try { body = await request.json(); } catch { return json({ error: "Dados do pedido inválidos." }, 400); }
+    const customer = body?.customer ?? {};
+    const items = Array.isArray(body?.items) ? body.items : [];
+    if (!String(customer.name ?? "").trim() || !String(customer.phone ?? "").trim() || !items.length || items.length > 30) {
+      return json({ error: "Informe nome, WhatsApp e pelo menos um produto." }, 400);
+    }
+    if (customer.delivery === "delivery" && !String(customer.address ?? "").trim()) return json({ error: "Informe o endereço de entrega." }, 400);
+
+    const normalized: Array<{ id: string; title: string; quantity: number; unit_price: number; note?: string }> = [];
+    for (const item of items) {
+      const quantity = Math.max(1, Math.min(20, Math.floor(Number(item.quantity) || 1)));
+      if (item.id === "monte-seu-acai") {
+        const [size, extrasText = ""] = String(item.note ?? "").split(" • ");
+        const base = size === "300ml" ? 16.9 : size === "500ml" ? 26.9 : size === "400ml" ? 21.9 : 0;
+        if (!base) return json({ error: "Tamanho de açaí inválido." }, 400);
+        let extraTotal = 0;
+        const names = extrasText.split(",").map((s: string) => s.trim()).filter(Boolean);
+        for (const name of names) {
+          const extra = await env.DB.prepare("SELECT price FROM addons WHERE name = ? AND active = 1").bind(name).first<{ price: number }>();
+          if (!extra) return json({ error: "Adicional indisponível: " + name }, 400);
+          extraTotal += money(extra.price);
+        }
+        normalized.push({ id: item.id, title: "Meu Açaí Personalizado (" + size + ")", quantity, unit_price: Number((base + extraTotal).toFixed(2)), note: String(item.note ?? "") });
+      } else {
+        const product = await env.DB.prepare("SELECT id, name, price FROM products WHERE id = ? AND active = 1").bind(String(item.id)).first<{ id: string; name: string; price: number }>();
+        if (!product) return json({ error: "Um dos produtos não está mais disponível. Atualize o cardápio." }, 409);
+        normalized.push({ id: product.id, title: product.name, quantity, unit_price: money(product.price), note: String(item.note ?? "") });
+      }
+    }
+    const subtotal = normalized.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
+    const deliveryFee = customer.delivery === "delivery"
+      ? money((await env.DB.prepare("SELECT value FROM settings WHERE key = 'delivery_fee'").first<{ value: string }>())?.value ?? 0)
+      : 0;
+    const total = Number((subtotal + deliveryFee).toFixed(2));
+    const orderId = crypto.randomUUID();
+    const origin = env.PUBLIC_SITE_URL || url.origin;
+    const preference = {
+      items: normalized.map(item => ({ id: item.id, title: item.title, quantity: item.quantity, currency_id: "BRL", unit_price: item.unit_price })),
+      external_reference: orderId,
+      notification_url: origin + "/api/webhooks/mercadopago",
+      back_urls: { success: origin + "/?payment=success", pending: origin + "/?payment=pending", failure: origin + "/?payment=failure" },
+      auto_return: "approved",
+      metadata: { order_id: orderId },
+      ...(deliveryFee > 0 ? { shipments: { cost: deliveryFee, mode: "not_specified" } } : {}),
+    };
+    const mp = await fetch("https://api.mercadopago.com/checkout/preferences", {
+      method: "POST",
+      headers: { authorization: "Bearer " + env.MP_ACCESS_TOKEN, "content-type": "application/json", "x-idempotency-key": orderId },
+      body: JSON.stringify(preference),
+    });
+    const mpData: any = await mp.json().catch(() => ({}));
+    if (!mp.ok || !mpData.init_point) {
+      console.error("Mercado Pago preference error", mp.status, mpData);
+      return json({ error: "Não foi possível iniciar o pagamento no Mercado Pago. Tente novamente." }, 502);
+    }
+    await env.DB.prepare("INSERT INTO orders (id, customer_name, customer_phone, customer_address, fulfillment, subtotal, delivery_fee, total, status, payment_status, mp_preference_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'received', 'pending', ?, datetime('now'))")
+      .bind(orderId, String(customer.name).trim().slice(0, 120), String(customer.phone).trim().slice(0, 40), String(customer.address ?? "").trim().slice(0, 400), customer.delivery === "pickup" ? "pickup" : "delivery", subtotal, deliveryFee, total, String(mpData.id)).run();
+    for (const item of normalized) {
+      await env.DB.prepare("INSERT INTO order_items (id, order_id, product_id, product_name, quantity, unit_price, note) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), orderId, item.id, item.title, item.quantity, item.unit_price, item.note ?? "").run();
+    }
+    return json({ orderId, checkoutUrl: mpData.init_point });
+  }
+
+  if (url.pathname === "/api/webhooks/mercadopago" && request.method === "POST") {
+    if (!env.MP_WEBHOOK_SECRET) return json({ error: "Webhook secret não configurado." }, 503);
+    const signature = request.headers.get("x-signature") ?? "";
+    const requestId = request.headers.get("x-request-id") ?? "";
+    const dataId = url.searchParams.get("data.id") ?? "";
+    const parts = Object.fromEntries(signature.split(",").map(part => part.trim().split("=") as [string, string]));
+    if (!parts.ts || !parts.v1 || !dataId || !requestId) return json({ error: "Assinatura incompleta." }, 401);
+    const manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + parts.ts + ";";
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.MP_WEBHOOK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(manifest)));
+    const expected = Array.from(digest).map(byte => byte.toString(16).padStart(2, "0")).join("");
+    if (expected.length !== parts.v1.length || !crypto.subtle) return json({ error: "Assinatura inválida." }, 401);
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ parts.v1.charCodeAt(i);
+    if (diff !== 0) return json({ error: "Assinatura inválida." }, 401);
+
+    const event: any = await request.json().catch(() => ({}));
+    if (event.type !== "payment" && event.action?.startsWith("payment.") !== true) return json({ received: true });
+    const paymentResponse = await fetch("https://api.mercadopago.com/v1/payments/" + encodeURIComponent(dataId), { headers: { authorization: "Bearer " + env.MP_ACCESS_TOKEN } });
+    const payment: any = await paymentResponse.json().catch(() => ({}));
+    if (!paymentResponse.ok || !payment.external_reference) return json({ error: "Não foi possível validar o pagamento." }, 502);
+    const order = await env.DB.prepare("SELECT id FROM orders WHERE id = ?").bind(String(payment.external_reference)).first<{ id: string }>();
+    if (!order) return json({ received: true });
+    const approved = payment.status === "approved";
+    await env.DB.prepare("UPDATE orders SET payment_status = ?, status = CASE WHEN ? = 1 THEN 'paid' ELSE status END, mp_payment_id = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(String(payment.status ?? "unknown"), approved ? 1 : 0, String(payment.id), order.id).run();
+    return json({ received: true });
+  }
+
+  if (url.pathname.startsWith("/api/admin/")) {
+    if (!env.ADMIN_TOKEN) return json({ error: "Token administrativo não configurado no Cloudflare." }, 503);
+    const authorization = request.headers.get("authorization") ?? "";
+    if (authorization !== "Bearer " + env.ADMIN_TOKEN) return json({ error: "Acesso não autorizado." }, 401);
+    if (url.pathname === "/api/admin/orders" && request.method === "GET") {
+      const result = await env.DB.prepare("SELECT id, customer_name, customer_phone, customer_address, fulfillment, total, status, payment_status, created_at FROM orders ORDER BY created_at DESC LIMIT 100").all();
+      return json({ orders: result.results });
+    }
+    if (url.pathname.startsWith("/api/admin/orders/") && request.method === "PATCH") {
+      const id = decodeURIComponent(url.pathname.slice("/api/admin/orders/".length));
+      const body: any = await request.json().catch(() => ({}));
+      if (!validStatuses.has(body.status)) return json({ error: "Status inválido." }, 400);
+      await env.DB.prepare("UPDATE orders SET status = ?, updated_at = datetime('now') WHERE id = ?").bind(body.status, id).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === "/api/admin/products" && request.method === "GET") {
+      const result = await env.DB.prepare("SELECT id, name, description, price, image_url, category, active, stock FROM products ORDER BY created_at DESC").all();
+      return json({ products: result.results });
+    }
+    if (url.pathname === "/api/admin/products" && request.method === "POST") {
+      const body: any = await request.json().catch(() => ({}));
+      if (!body.name || !Number.isFinite(Number(body.price)) || Number(body.price) <= 0) return json({ error: "Nome e preço válido são obrigatórios." }, 400);
+      const id = String(body.id || crypto.randomUUID()).slice(0, 80);
+      await env.DB.prepare("INSERT INTO products (id, name, description, price, image_url, category, active, stock, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(id, String(body.name).slice(0, 120), String(body.description ?? "").slice(0, 500), Number(body.price), String(body.image_url ?? ""), String(body.category ?? "Açaí"), body.active === false ? 0 : 1, Math.max(0, Number(body.stock ?? 0))).run();
+      return json({ id }, 201);
+    }
+    if (url.pathname.startsWith("/api/admin/products/") && request.method === "PATCH") {
+      const id = decodeURIComponent(url.pathname.slice("/api/admin/products/".length));
+      const body: any = await request.json().catch(() => ({}));
+      await env.DB.prepare("UPDATE products SET name = COALESCE(?, name), description = COALESCE(?, description), price = COALESCE(?, price), image_url = COALESCE(?, image_url), category = COALESCE(?, category), active = COALESCE(?, active), stock = COALESCE(?, stock), updated_at = datetime('now') WHERE id = ?")
+        .bind(body.name ?? null, body.description ?? null, body.price == null ? null : Number(body.price), body.image_url ?? null, body.category ?? null, body.active == null ? null : (body.active ? 1 : 0), body.stock == null ? null : Number(body.stock), id).run();
+      return json({ ok: true });
+    }
+    if (url.pathname.startsWith("/api/admin/products/") && request.method === "DELETE") {
+      const id = decodeURIComponent(url.pathname.slice("/api/admin/products/".length));
+      await env.DB.prepare("UPDATE products SET active = 0, updated_at = datetime('now') WHERE id = ?").bind(id).run();
+      return json({ ok: true });
+    }
+  }
+  return json({ error: "Rota da API não encontrada." }, 404);
+}
+
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
-
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
-
   console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
-  return new Response(renderErrorPage(), {
-    status: 500,
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+  return new Response(renderErrorPage(), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 }
-
 function isH3SwallowedErrorBody(body: string): boolean {
-  try {
-    const payload = JSON.parse(body) as { unhandled?: unknown; message?: unknown };
-    return payload.unhandled === true && payload.message === "HTTPError";
-  } catch {
-    return false;
-  }
+  try { const payload = JSON.parse(body) as { unhandled?: unknown; message?: unknown }; return payload.unhandled === true && payload.message === "HTTPError"; }
+  catch { return false; }
 }
 
-// Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
-// CompressionStream) or set content-encoding here or in a server route: the body gets encoded
-// twice and renders garbled.
 export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
+  async fetch(request: Request, rawEnv: unknown, ctx: unknown) {
     try {
+      const env = rawEnv as Env;
+      const apiResponse = await api(request, env);
+      if (apiResponse) return apiResponse;
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      const response = await handler.fetch(request, rawEnv, ctx);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return new Response(renderErrorPage(), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
     }
   },
 };
