@@ -81,20 +81,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Site Simples" },
+      { title: "Açaí Tropical | Frescor que contagia" },
       {
         name: "description",
-        content: "Uma página minimalista, sem nada além do essencial.",
+        content: "Açaí, cremes e combinações irresistíveis. Monte seu copo e peça online.",
       },
-      { name: "author", content: "Site Simples" },
-      { property: "og:title", content: "Site Simples" },
+      { name: "author", content: "Açaí Tropical" },
+      { property: "og:title", content: "Açaí Tropical" },
       {
         property: "og:description",
         content: "Uma página minimalista, sem nada além do essencial.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "theme-color", content: "#351052" },
     ],
     links: [
       {
@@ -112,7 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>
