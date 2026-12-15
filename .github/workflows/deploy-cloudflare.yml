@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Build application
+        run: bun run build
       - name: Configure Cloudflare credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -41,8 +43,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bunx wrangler d1 migrations apply acai-tropical-db --remote
-      - name: Build application
-        run: bun run build
+      - name: Configure Worker secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MP_ACCESS_TOKEN: ${{ secrets.MP_ACCESS_TOKEN }}
+          MP_WEBHOOK_SECRET: ${{ secrets.MP_WEBHOOK_SECRET }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          if [ -n "$MP_ACCESS_TOKEN" ]; then printf '%s' "$MP_ACCESS_TOKEN" | bunx wrangler secret put MP_ACCESS_TOKEN; fi
+          if [ -n "$MP_WEBHOOK_SECRET" ]; then printf '%s' "$MP_WEBHOOK_SECRET" | bunx wrangler secret put MP_WEBHOOK_SECRET; fi
+          if [ -n "$ADMIN_TOKEN" ]; then printf '%s' "$ADMIN_TOKEN" | bunx wrangler secret put ADMIN_TOKEN; fi
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
