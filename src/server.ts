@@ -42,6 +42,12 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   if (!url.pathname.startsWith("/api/")) return null;
   if (!env.DB) return json({ error: "Banco de dados Cloudflare D1 não está vinculado ao Worker." }, 503);
 
+  if (url.pathname === "/api/catalog" && request.method === "GET") {
+    const productRows = await env.DB.prepare("SELECT id, name, description, price, image_url AS image, category FROM products WHERE active = 1 ORDER BY created_at ASC").all();
+    const addonRows = await env.DB.prepare("SELECT name, price FROM addons WHERE active = 1 ORDER BY name ASC").all();
+    return json({ products: productRows.results, addons: addonRows.results });
+  }
+
   if (url.pathname === "/api/health" && request.method === "GET") {
     return json({ ok: true, backend: "Cloudflare Workers", database: "D1" });
   }
