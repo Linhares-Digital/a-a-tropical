@@ -86,7 +86,16 @@ function Index() {
     try {const r=await fetch("/api/admin/orders",{headers:{authorization:"Bearer "+adminToken}});const d=await r.json();if(!r.ok)throw new Error(d.error);setOrders(d.orders||[]);setAdminMessage("");loadProducts();}
     catch(e){setAdminMessage(e instanceof Error?e.message:"Falha ao carregar pedidos.");}
   }
-  async function loadProducts() {\n    try {const r=await fetch("/api/admin/products",{headers:{authorization:"Bearer "+adminToken}});const d=await r.json();if(!r.ok)throw new Error(d.error);setAdminProducts(d.products||[]);} catch(e){setAdminMessage(e instanceof Error?e.message:"Falha ao carregar produtos.");}\n  }\n  async function saveProduct() {\n    try {const r=await fetch("/api/admin/products",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+adminToken},body:JSON.stringify({...newProduct,price:Number(newProduct.price)})});const d=await r.json();if(!r.ok)throw new Error(d.error);setNewProduct({name:"",description:"",price:"",category:"Açaí",image_url:""});loadProducts();setAdminMessage("Produto cadastrado com sucesso.");} catch(e){setAdminMessage(e instanceof Error?e.message:"Falha ao cadastrar produto.");}\n  }\n  async function toggleProduct(id:string,active:boolean) {\n    const r=await fetch("/api/admin/products/"+id,{method:"PATCH",headers:{"content-type":"application/json",authorization:"Bearer "+adminToken},body:JSON.stringify({active})});if(r.ok)loadProducts();else setAdminMessage("Não foi possível atualizar o produto.");\n  }\n  async function updateOrder(id:string,status:string) {
+  async function loadProducts() {
+    try {const r=await fetch("/api/admin/products",{headers:{authorization:"Bearer "+adminToken}});const d=await r.json();if(!r.ok)throw new Error(d.error);setAdminProducts(d.products||[]);} catch(e){setAdminMessage(e instanceof Error?e.message:"Falha ao carregar produtos.");}
+  }
+  async function saveProduct() {
+    try {const r=await fetch("/api/admin/products",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+adminToken},body:JSON.stringify({...newProduct,price:Number(newProduct.price)})});const d=await r.json();if(!r.ok)throw new Error(d.error);setNewProduct({name:"",description:"",price:"",category:"Açaí",image_url:""});loadProducts();setAdminMessage("Produto cadastrado com sucesso.");} catch(e){setAdminMessage(e instanceof Error?e.message:"Falha ao cadastrar produto.");}
+  }
+  async function toggleProduct(id:string,active:boolean) {
+    const r=await fetch("/api/admin/products/"+id,{method:"PATCH",headers:{"content-type":"application/json",authorization:"Bearer "+adminToken},body:JSON.stringify({active})});if(r.ok)loadProducts();else setAdminMessage("Não foi possível atualizar o produto.");
+  }
+  async function updateOrder(id:string,status:string) {
     const r=await fetch("/api/admin/orders/"+id,{method:"PATCH",headers:{"content-type":"application/json",authorization:"Bearer "+adminToken},body:JSON.stringify({status})});
     if(r.ok) loadOrders(); else setAdminMessage("Não foi possível atualizar o pedido.");
   }
