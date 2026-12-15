@@ -88,3 +88,81 @@ body,.tropical-site{background:#fcf9ff}
 .admin-product-toggle{background:#f3e8ff;color:#6d28d9}
 .floating-note>span{color:#a855f7}
 @media(max-width:680px){.nav-links{background:#fdfaff}}
+
+
+/* Tema roxo integral: substituir superfícies brancas por tons de ameixa e lavanda */
+:root{background:#241039;color:#f8edff;--cream:#ead8fb;--muted:#c8afd9}
+body,.tropical-site{background:#241039;color:#f8edff}
+.site-header{background:linear-gradient(100deg,#32104f,#421766 55%,#35104f);border-bottom:1px solid #a855f744}
+.brand,.brand small{color:#f7eaff}.brand b{color:#e9b7ff}
+.nav-links a{color:#ead8fb}.nav-links a:hover{color:#f0abfc}
+.mobile-toggle{color:#f0abfc}
+.benefits{background:linear-gradient(100deg,#35104f,#49206a);border-bottom:1px solid #a855f744}
+.benefits b{color:#fff0ff}.benefits small{color:#d0b5e3}
+.section{background:linear-gradient(180deg,#2a1241 0%,#32134b 100%)}
+.section h2,.section-heading p{color:#f8edff}
+.section h2 em{color:#e9b7ff}
+.category-tabs button,.search-box{background:#492365;border-color:#8753a8;color:#f2ddff}
+.search-box input{background:transparent;color:#fff}
+.search-box input::placeholder{color:#d0b5e3}
+.category-tabs button.active,.category-tabs button:hover{background:linear-gradient(120deg,#a855f7,#d946ef);color:#fff}
+.product-card{background:linear-gradient(155deg,#512775,#3b1958);border:1px solid #a56bc7;box-shadow:0 14px 34px #17062555}
+.product-card:hover{box-shadow:0 24px 48px #13051f88}
+.product-info h3{color:#fff0ff}
+.product-info p{color:#ddc7eb}
+.product-category{color:#e9b7ff}
+.product-buy{border-top-color:#81529e}
+.product-buy>b{color:#f4d9ff}
+.product-buy button{background:#8b35c9;color:#fff}
+.product-buy button:hover{background:#d946ef;color:#fff}
+.empty-state{color:#e0c7f2}
+.builder-banner{background:linear-gradient(115deg,#210b39,#512078 55%,#7e22ce)}
+.why-section{background:linear-gradient(180deg,#32134b,#28103e)}
+.why-card{background:linear-gradient(145deg,#512775,#3a1955);border-color:#8753a8}
+.why-card h3{color:#fff0ff}.why-card p{color:#ddc7eb}
+.review-band{background:linear-gradient(110deg,#552878,#71359a);border:1px solid #b77bd5}
+.review-band h2{color:#fff0ff}.review-band p{color:#e1c9f1}
+.delivery-section{background:linear-gradient(120deg,#4a2068,#32134b);color:#fff}
+.delivery-section h2{color:#fff0ff}.delivery-section p{color:#e0c9ef}
+.delivery-chip{background:#e9d5ff;color:#4c1d70}
+.footer{background:linear-gradient(115deg,#160625,#260b3b 55%,#42145e)}
+.overlay{background:#12051dcc}
+.drawer{background:linear-gradient(160deg,#3b1958,#28103e);color:#fff0ff}
+.drawer h2,.drawer h3,.cart-line-info>b{color:#fff0ff}
+.drawer h2 em{color:#e9b7ff}
+.drawer .checkout{border-top-color:#81529e}
+.drawer .total-row{color:#ddc7eb}
+.drawer .total-row b{color:#fff}
+.drawer .checkout-hint,.drawer .secure-note{color:#d0b5e3}
+.drawer .checkout label{color:#ead8fb}
+.drawer .checkout input,.drawer .checkout select,.admin-modal input{background:#512775;border-color:#9565b2;color:#fff}
+.drawer .checkout input::placeholder,.admin-modal input::placeholder{color:#d0b5e3}
+.drawer .cart-line{border-bottom-color:#81529e}
+.drawer .cart-line-info small{color:#d0b5e3}
+.drawer .cart-line-info strong{color:#e9b7ff}
+.drawer .icon-button,.icon-button{background:#71359a;color:#fff}
+.drawer .qty button{background:#71359a;color:#fff}
+.drawer .empty-cart p{color:#ddc7eb}
+.builder-modal,.admin-modal{background:linear-gradient(150deg,#3b1958,#28103e);color:#fff0ff;border:1px solid #9565b2}
+.builder-modal h2,.admin-modal h2{color:#fff}
+.builder-modal h2 em,.admin-modal h2 em{color:#e9b7ff}
+.builder-preview{background:#512775;color:#fff}
+.builder-preview b{color:#f0d9ff}.builder-preview small{color:#ddc7eb}
+.builder-options>b{color:#fff}
+.size-options button{background:#512775;border-color:#9565b2;color:#f0d9ff}
+.size-options button.chosen{background:#a855f7;border-color:#d8b4fe}
+.extras-list label{background:#492365;border-color:#9565b2;color:#f0d9ff}
+.builder-total{border-top-color:#81529e;color:#ddc7eb}
+.builder-total b{color:#fff}
+.admin-modal>p{color:#ddc7eb}
+.admin-section-title{color:#e9b7ff;border-top-color:#81529e}
+.admin-product-form input,.admin-product-form select{background:#512775;border-color:#9565b2;color:#fff}
+.admin-product-toggle{background:#71359a;color:#fff}
+.admin-order{border-bottom-color:#81529e}
+.admin-order b{color:#fff}.admin-order small{color:#ddc7eb}
+.admin-order select{background:#512775;border-color:#9565b2;color:#fff}
+.toast{background:linear-gradient(110deg,#7e22ce,#c026d3)}
+@media(max-width:680px){
+ .nav-links{background:linear-gradient(160deg,#421766,#2b0d49);border-top:1px solid #a855f744}
+ .section{background:linear-gradient(180deg,#2a1241,#32134b)}
+}
