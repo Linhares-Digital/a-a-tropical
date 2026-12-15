@@ -81,11 +81,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Site Simples" },
+      {
+        name: "description",
+        content: "Uma página minimalista, sem nada além do essencial.",
+      },
+      { name: "author", content: "Site Simples" },
+      { property: "og:title", content: "Site Simples" },
+      {
+        property: "og:description",
+        content: "Uma página minimalista, sem nada além do essencial.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
