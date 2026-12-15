@@ -86,13 +86,12 @@ async function api(request: Request, env: Env): Promise<Response | null> {
     const orderId = crypto.randomUUID();
     const origin = env.PUBLIC_SITE_URL || url.origin;
     const preference = {
-      items: normalized.map(item => ({ id: item.id, title: item.title, quantity: item.quantity, currency_id: "BRL", unit_price: item.unit_price })),
+      items: [...normalized.map(item => ({ id: item.id, title: item.title, quantity: item.quantity, currency_id: "BRL", unit_price: item.unit_price })), ...(deliveryFee > 0 ? [{ id: "delivery-fee", title: "Taxa de entrega", quantity: 1, currency_id: "BRL", unit_price: deliveryFee }] : [])],
       external_reference: orderId,
       notification_url: origin + "/api/webhooks/mercadopago",
       back_urls: { success: origin + "/?payment=success", pending: origin + "/?payment=pending", failure: origin + "/?payment=failure" },
       auto_return: "approved",
       metadata: { order_id: orderId },
-      ...(deliveryFee > 0 ? { shipments: { cost: deliveryFee, mode: "not_specified" } } : {}),
     };
     const mp = await fetch("https://api.mercadopago.com/checkout/preferences", {
       method: "POST",
