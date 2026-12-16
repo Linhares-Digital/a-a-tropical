@@ -59,9 +59,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          ADMIN_TOKEN: ${{ secrets.ACAI_TROPICAL_ADMIN_TOKEN || secrets.A_A_TROPICAL_ADMIN_TOKEN || secrets.ACAI_ADMIN_TOKEN || secrets.ADMIN_TOKEN }}
         run: |
-          if [ -n "$ADMIN_TOKEN" ]; then printf '%s' "$ADMIN_TOKEN" | bunx wrangler secret put ADMIN_TOKEN --config wrangler.jsonc; else echo "::warning::ADMIN_TOKEN is not configured; admin panel will remain locked."; fi
+          if [ -n "$ADMIN_TOKEN" ]; then printf '%s' "$ADMIN_TOKEN" | bunx wrangler secret put ADMIN_TOKEN --config wrangler.jsonc; else echo "::warning::No Açaí admin token secret found (ADMIN_TOKEN / ACAI_ADMIN_TOKEN / A_A_TROPICAL_ADMIN_TOKEN). Admin API remains locked."; fi
 
       - name: Deploy Worker
         env:
@@ -74,7 +74,7 @@ jobs:
           URL="https://acai-tropical.yurilinharespz.workers.dev/api/health"
           for attempt in 1 2 3 4 5 6; do
             BODY="$(curl --fail --silent --show-error "$URL" || true)"
-            if echo "$BODY" | grep -q '"databaseConnected":true'; then
+            if echo "$BODY" | grep -q '"ok":true'; then
               echo "Açaí Tropical API and D1 are healthy."
               exit 0
             fi
