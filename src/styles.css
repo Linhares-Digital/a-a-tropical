@@ -202,3 +202,31 @@ body,.tropical-site{background:#241039;color:#f8edff}
  .acai-showcase .floating-note{left:0;bottom:-3px}
 }
 @media(prefers-reduced-motion:reduce){.acai-choice,.acai-choice-image img{transition:none!important}}
+
+
+/* Copos de açaí grandes, já montados, com troca real por mouse e toque */
+.acai-showcase{min-height:530px}
+.acai-selection-stage{inset:0 0 10%}
+.acai-choice{width:48%;height:88%;top:6%;gap:9px}
+.acai-choice-image{height:83%;border-radius:34px;background:#2b0d49;box-shadow:0 28px 70px #10031faa,0 0 38px #e9b7ff22}
+.acai-choice-image img{object-fit:cover;object-position:center}
+.acai-choice.is-center{left:23%;top:-2%;width:56%;height:100%;transform:translateZ(110px) scale(1.08)}
+.acai-choice.is-left{left:-7%;top:8%;width:48%;height:88%;transform:translateZ(-75px) rotateY(15deg) scale(.82)}
+.acai-choice.is-right{left:59%;top:8%;width:48%;height:88%;transform:translateZ(-75px) rotateY(-15deg) scale(.82)}
+.acai-choice-label b{font-size:clamp(13px,1.45vw,18px)}
+.acai-choice-label small{font-size:10px}
+.acai-choice.is-center .acai-choice-label b{font-size:clamp(15px,1.65vw,21px)}
+.acai-showcase .showcase-hint{bottom:37px}
+@media(max-width:680px){
+ .acai-showcase{height:410px;min-height:410px}
+ .acai-selection-stage{inset:0 0 12%}
+ .acai-choice{gap:7px}
+ .acai-choice-image{height:82%;border-radius:24px}
+ .acai-choice.is-center{left:20%;top:0;width:60%;height:100%;transform:translateZ(65px) scale(1.08)}
+ .acai-choice.is-left{left:-10%;top:9%;width:51%;height:88%;transform:translateZ(-55px) rotateY(13deg) scale(.82)}
+ .acai-choice.is-right{left:59%;top:9%;width:51%;height:88%;transform:translateZ(-55px) rotateY(-13deg) scale(.82)}
+ .acai-choice-label b{font-size:11px}
+ .acai-choice-label small{font-size:8px}
+ .acai-choice.is-center .acai-choice-label b{font-size:13px}
+ .acai-showcase .showcase-hint{bottom:42px;font-size:6px}
+}
