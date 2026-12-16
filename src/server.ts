@@ -40,6 +40,9 @@ const money = (value: unknown) => Number(value);
 async function api(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/")) return null;
+  if (url.pathname === "/api/health" && request.method === "GET") {
+    return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseBindingAvailable: Boolean(env.DB) });
+  }
   if (!env.DB) return json({ error: "Banco de dados Cloudflare D1 não está vinculado ao Worker." }, 503);
 
   if (url.pathname === "/api/catalog" && request.method === "GET") {
@@ -53,10 +56,6 @@ async function api(request: Request, env: Env): Promise<Response | null> {
       deliveryFee: Math.max(0, Number(settings.delivery_fee ?? 0) || 0),
       storeOpen: settings.store_open !== "false",
     });
-  }
-
-  if (url.pathname === "/api/health" && request.method === "GET") {
-    return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseBindingAvailable: Boolean(env.DB) });
   }
 
   if (url.pathname === "/api/orders" && request.method === "POST") {
