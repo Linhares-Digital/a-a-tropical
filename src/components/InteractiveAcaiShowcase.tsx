@@ -12,12 +12,6 @@ export function InteractiveAcaiShowcase() {
   return (
     <div className="hero-art acai-showcase" aria-label="Escolha seu açaí favorito">
       <div className="showcase-aura" />
-      <div className="showcase-orbit showcase-orbit-one" />
-      <div className="showcase-orbit showcase-orbit-two" />
-      <span className="float-fruit fruit-one">🍓</span>
-      <span className="float-fruit fruit-two">🍌</span>
-      <span className="float-fruit fruit-three">🫐</span>
-      <span className="float-fruit fruit-four">🥥</span>
       <div className="acai-selection-stage">
         {bowls.map((bowl, index) => {
           const position = index === active ? "is-center" : index === (active + 1) % bowls.length ? "is-right" : "is-left";
@@ -40,7 +34,6 @@ export function InteractiveAcaiShowcase() {
         })}
       </div>
       <div className="showcase-hint"><span>✦</span> TOQUE OU PASSE O CURSOR PARA ESCOLHER</div>
-      <div className="floating-note"><span>💜</span><div><b>{bowls[active].name}</b><small>{bowls[active].detail}</small></div></div>
     </div>
   );
 }
