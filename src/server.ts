@@ -41,7 +41,7 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/")) return null;
   if (url.pathname === "/api/health" && request.method === "GET") {
-    return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseBindingAvailable: Boolean(env.DB) });
+    return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseBindingAvailable: Boolean(runtimeEnv.DB) });
   }
   if (!env.DB) return json({ error: "Banco de dados Cloudflare D1 não está vinculado ao Worker." }, 503);
 
@@ -266,7 +266,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, rawEnv: unknown, ctx: unknown) {
     try {
-      const env = rawEnv as Env;
+      const runtimeEnv = (rawEnv ?? (ctx as any)?.env ?? (ctx as any)?.cloudflare?.env ?? {}) as Env;
       const requestPath = new URL(request.url).pathname;
       if (requestPath === "/api/health") {
         return json({
@@ -275,7 +275,7 @@ export default {
           databaseBindingAvailable: Boolean(env.DB),
         });
       }
-      const apiResponse = await api(request, env);
+      const apiResponse = await api(request, runtimeEnv);
       if (apiResponse) return apiResponse;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, rawEnv, ctx);
