@@ -194,7 +194,7 @@ async function api(request: Request, env: Env): Promise<Response | null> {
       return json({ ok: true });
     }
     if (url.pathname === "/api/admin/orders" && request.method === "GET") {
-      const result = await env.DB.prepare("SELECT id, customer_name, customer_phone, customer_address, fulfillment, total, status, payment_status, created_at FROM orders ORDER BY created_at DESC LIMIT 100").all();
+      const result = await env.DB.prepare("SELECT id, customer_name, customer_phone, customer_address, fulfillment, total, status, payment_status, created_at, (SELECT GROUP_CONCAT(product_name || ' x' || quantity || CASE WHEN note != '' THEN ' (' || note || ')' ELSE '' END, ' | ') FROM order_items WHERE order_id = orders.id) AS items FROM orders ORDER BY created_at DESC LIMIT 100").all();
       return json({ orders: result.results });
     }
     if (url.pathname.startsWith("/api/admin/orders/") && request.method === "PATCH") {
