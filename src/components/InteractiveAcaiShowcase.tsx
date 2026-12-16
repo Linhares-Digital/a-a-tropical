@@ -8,19 +8,22 @@ const bowls = [
 
 export function InteractiveAcaiShowcase() {
   const [active, setActive] = useState(0);
+  const showcaseRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const showcase = showcaseRef.current;
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!showcase || !stage) return;
 
     let frame = 0;
     const updateScrollMotion = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const rect = stage.getBoundingClientRect();
-        const progress = (window.innerHeight - rect.top) / (window.innerHeight + rect.height);
-        const shift = Math.max(-34, Math.min(34, (progress - 0.5) * -68));
+        const rect = showcase.getBoundingClientRect();
+        const viewportCenter = window.innerHeight / 2;
+        const showcaseCenter = rect.top + rect.height / 2;
+        const shift = Math.max(-38, Math.min(38, (viewportCenter - showcaseCenter) * 0.075));
         stage.style.setProperty("--scroll-shift", `${shift.toFixed(1)}px`);
       });
     };
@@ -36,11 +39,17 @@ export function InteractiveAcaiShowcase() {
   }, []);
 
   return (
-    <div className="hero-art acai-showcase" aria-label="Escolha seu açaí favorito">
-      <div className="showcase-aura" />
+    <div ref={showcaseRef} className="hero-art acai-showcase" aria-label="Escolha seu açaí favorito">
+      <div className="showcase-aura" aria-hidden="true" />
       <div className="acai-selection-stage" ref={stageRef}>
         {bowls.map((bowl, index) => {
-          const position = index === active ? "is-center" : index === (active + 1) % bowls.length ? "is-right" : "is-left";
+          const position =
+            index === active
+              ? "is-center"
+              : index === (active + 1) % bowls.length
+                ? "is-right"
+                : "is-left";
+
           return (
             <button
               type="button"
@@ -48,20 +57,27 @@ export function InteractiveAcaiShowcase() {
               className={`acai-choice ${position} ${bowl.tone}`}
               onMouseEnter={() => setActive(index)}
               onPointerDown={(event) => {
-                if (event.pointerType === "touch" || event.pointerType === "pen") setActive(index);
+                if (event.pointerType !== "mouse") setActive(index);
               }}
               onFocus={() => setActive(index)}
               onClick={() => setActive(index)}
               aria-pressed={active === index}
               aria-label={`Escolher ${bowl.name}`}
             >
-              <span className="acai-choice-image"><img src={bowl.image} alt={bowl.name} draggable="false" loading="eager" /></span>
-              <span className="acai-choice-label"><b>{bowl.name}</b><small>{bowl.detail}</small></span>
+              <span className="acai-choice-image">
+                <img src={bowl.image} alt={bowl.name} draggable={false} loading="eager" />
+              </span>
+              <span className="acai-choice-label">
+                <b>{bowl.name}</b>
+                <small>{bowl.detail}</small>
+              </span>
             </button>
           );
         })}
       </div>
-      <div className="showcase-hint"><span>✦</span> TOQUE OU PASSE O CURSOR PARA ESCOLHER</div>
+      <div className="showcase-hint">
+        <span>✦</span> TOQUE OU PASSE O CURSOR PARA ESCOLHER
+      </div>
     </div>
   );
 }
