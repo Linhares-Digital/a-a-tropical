@@ -68,17 +68,22 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bunx wrangler deploy --config wrangler.jsonc
-      - name: Verify API health and D1 connection
+      - name: Verify API health and D1 binding
         run: |
           set -euo pipefail
-          URL="https://acai-tropical.yurilinharespz.workers.dev/api/health"
+          URL="https://acai-tropical.yurilinharespz.workers.dev"
           for attempt in 1 2 3 4 5 6; do
-            BODY="$(curl --fail --silent --show-error "$URL" || true)"
+            BODY="$(curl --fail --silent --show-error "$URL/api/health" || true)"
             if echo "$BODY" | grep -q '"ok":true'; then
-              echo "Açaí Tropical API and D1 are healthy."
-              exit 0
+              echo "Açaí Tropical Worker health endpoint responded: $BODY"
+              break
             fi
             sleep 5
           done
-          echo "::error::Açaí Tropical API/D1 health check failed."
-          exit 1
+          echo "$BODY" | grep -q '"ok":true' || (echo "::error::Açaí Worker health check failed." && exit 1)
+      - name: Verify live catalog API
+        run: |
+          set -euo pipefail
+          BODY="$(curl --fail --silent --show-error "https://acai-tropical.yurilinharespz.workers.dev/api/catalog")"
+          echo "$BODY" | grep -q '"products"' || (echo "::error::Catalog API did not return products." && exit 1)
+          echo "Açaí catalog API is returning products from D1."
