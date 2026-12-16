@@ -15,7 +15,6 @@ type Env = {
   DB?: D1Database;
   MP_ACCESS_TOKEN?: string;
   MP_WEBHOOK_SECRET?: string;
-  PAYMENTS_ENABLED?: string;
   ADMIN_TOKEN?: string;
   PUBLIC_SITE_URL?: string;
 };
@@ -116,7 +115,8 @@ async function api(request: Request, env: Env): Promise<Response | null> {
     const origin = env.PUBLIC_SITE_URL || url.origin;
     let checkoutUrl: string | null = null;
     let preferenceId: string | null = null;
-    if (env.PAYMENTS_ENABLED === "true" && env.MP_ACCESS_TOKEN) {
+    const paymentsEnabled = false; // Keep online payments off until the owner explicitly connects Mercado Pago.
+    if (paymentsEnabled && env.MP_ACCESS_TOKEN) {
       const preference = {
         items: [...normalized.map(item => ({ id: item.id, title: item.title, quantity: item.quantity, currency_id: "BRL", unit_price: item.unit_price })), ...(deliveryFee > 0 ? [{ id: "delivery-fee", title: "Taxa de entrega", quantity: 1, currency_id: "BRL", unit_price: deliveryFee }] : [])],
         external_reference: orderId,
