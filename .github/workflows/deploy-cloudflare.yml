@@ -72,3 +72,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bunx wrangler deploy --config wrangler.jsonc
+      - name: Verify API health and D1 connection
+        run: |
+          set -euo pipefail
+          URL="https://acai-tropical.yurilinharespz.workers.dev/api/health"
+          for attempt in 1 2 3 4 5 6; do
+            BODY="$(curl --fail --silent --show-error "$URL" || true)"
+            if echo "$BODY" | grep -q '"databaseConnected":true'; then
+              echo "Açaí Tropical API and D1 are healthy."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Açaí Tropical API/D1 health check failed."
+          exit 1
