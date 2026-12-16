@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { env as cloudflareEnv } from "cloudflare:workers";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -19,7 +20,7 @@ type Env = {
   PUBLIC_SITE_URL?: string;
 };
 type ServerEntry = {
-  fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
+  fetch: (request: Request, options?: unknown) => Promise<Response> | Response;
 };
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
@@ -265,27 +266,21 @@ function isH3SwallowedErrorBody(body: string): boolean {
 }
 
 export default {
-  async fetch(request: Request, rawEnv: unknown, ctx: unknown) {
+  async fetch(request: Request, options?: unknown) {
     try {
+      const env = cloudflareEnv as Env;
       const requestPath = new URL(request.url).pathname;
       if (requestPath === "/api/health") {
-        const raw = rawEnv as Record<string, unknown> | undefined;
-        const context = ctx as Record<string, unknown> | undefined;
-        const nested = (raw?.env ?? context?.env ?? context?.cloudflare) as Record<string, unknown> | undefined;
         return json({
           ok: true,
           backend: "Cloudflare Workers",
-          databaseBindingAvailable: Boolean(raw?.DB ?? nested?.DB),
-          environmentKeys: Object.keys(raw ?? {}),
-          contextKeys: Object.keys(context ?? {}),
-          nestedEnvironmentKeys: Object.keys(nested ?? {}),
+          databaseBindingAvailable: Boolean(env.DB),
         });
       }
-      const env = rawEnv as Env;
       const apiResponse = await api(request, env);
       if (apiResponse) return apiResponse;
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, rawEnv, ctx);
+      const response = await handler.fetch(request, options);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);
