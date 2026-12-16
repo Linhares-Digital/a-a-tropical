@@ -690,3 +690,36 @@ body,.tropical-site{background:#241039;color:#f8edff}
   .acai-showcase .acai-orbit-item.orbit-far-right{transform:translate(38%,-42%) rotateY(-25deg) scale(.5) translateZ(-75px)}
   .acai-showcase .acai-orbit-item.orbit-far-left{transform:translate(-138%,-42%) rotateY(25deg) scale(.5) translateZ(-75px)}
 }
+
+/* Painel administrativo: configurações e gerenciamento do cardápio */
+.admin-settings,.admin-product-form{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  padding:14px;margin:12px 0 20px;border:1px solid #d8b4fe55;
+  border-radius:16px;background:#35105212;
+}
+.admin-settings label,.admin-product-form label{
+  display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:inherit;
+}
+.admin-settings label:first-child{grid-column:1/-1;flex-direction:row;align-items:center}
+.admin-settings input:not([type=checkbox]),.admin-product-form input,.admin-product-form select{
+  width:100%;min-width:0;padding:11px 12px;border:1px solid #a78bfa66;
+  border-radius:10px;background:#fff;color:#261334;font:inherit;
+}
+.admin-settings .btn-yellow,.admin-product-form .btn-yellow{grid-column:1/-1}
+.admin-product-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 2px;border-bottom:1px solid #a78bfa33;
+}
+.admin-product-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.admin-product-row b{font-size:13px}
+.admin-product-row small{font-size:11px;opacity:.72}
+.admin-product-row button{
+  flex:none;border:1px solid #a78bfa88;border-radius:9px;
+  padding:8px 11px;background:#f3e8ff;color:#4c1d72;font-weight:800;
+}
+.grand-total{padding-top:10px;border-top:1px solid #a78bfa55}
+.grand-total b{font-size:18px}
+@media(max-width:520px){
+  .admin-settings,.admin-product-form{grid-template-columns:1fr;padding:11px}
+  .admin-settings .btn-yellow,.admin-product-form .btn-yellow{grid-column:1}
+}
