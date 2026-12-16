@@ -267,6 +267,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, rawEnv: unknown, ctx: unknown) {
     try {
+      const requestPath = new URL(request.url).pathname;
+      if (requestPath === "/api/health") {
+        const dbAvailable = Boolean((rawEnv as Env | undefined)?.DB);
+        return json({ ok: true, backend: "Cloudflare Workers", databaseBindingAvailable: dbAvailable });
+      }
       const env = rawEnv as Env;
       const apiResponse = await api(request, env);
       if (apiResponse) return apiResponse;
