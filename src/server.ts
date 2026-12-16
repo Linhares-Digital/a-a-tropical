@@ -49,7 +49,13 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   }
 
   if (url.pathname === "/api/health" && request.method === "GET") {
-    return json({ ok: true, backend: "Cloudflare Workers", database: "D1" });
+    try {
+      await env.DB.prepare("SELECT 1 AS healthy").first();
+      return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseConnected: true });
+    } catch (error) {
+      console.error("D1 health check failed", error);
+      return json({ ok: false, backend: "Cloudflare Workers", database: "D1", databaseConnected: false }, 503);
+    }
   }
 
   if (url.pathname === "/api/orders" && request.method === "POST") {
@@ -61,11 +67,15 @@ async function api(request: Request, env: Env): Promise<Response | null> {
     if (!String(customer.name ?? "").trim() || !String(customer.phone ?? "").trim() || !items.length || items.length > 30) {
       return json({ error: "Informe nome, WhatsApp e pelo menos um produto." }, 400);
     }
+    if (!["delivery", "pickup"].includes(customer.delivery)) return json({ error: "Escolha entrega ou retirada." }, 400);
+    if (String(customer.name).trim().length > 120 || String(customer.phone).trim().length > 40) return json({ error: "Confira seus dados antes de continuar." }, 400);
     if (customer.delivery === "delivery" && !String(customer.address ?? "").trim()) return json({ error: "Informe o endereço de entrega." }, 400);
+    if (String(customer.address ?? "").length > 400) return json({ error: "O endereço informado é muito longo." }, 400);
 
     const normalized: Array<{ id: string; title: string; quantity: number; unit_price: number; note?: string }> = [];
     for (const item of items) {
-      const quantity = Math.max(1, Math.min(20, Math.floor(Number(item.quantity) || 1)));
+      const quantity = Number(item.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return json({ error: "Quantidade inválida. Escolha entre 1 e 20 unidades por produto." }, 400);
       if (item.id === "monte-seu-acai") {
         const [size, extrasText = ""] = String(item.note ?? "").split(" • ");
         const base = size === "300ml" ? 16.9 : size === "500ml" ? 26.9 : size === "400ml" ? 21.9 : 0;
@@ -85,10 +95,13 @@ async function api(request: Request, env: Env): Promise<Response | null> {
       }
     }
     const subtotal = normalized.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
-    const deliveryFee = customer.delivery === "delivery"
+    const configuredFee = customer.delivery === "delivery"
       ? money((await env.DB.prepare("SELECT value FROM settings WHERE key = 'delivery_fee'").first<{ value: string }>())?.value ?? 0)
       : 0;
+    if (!Number.isFinite(configuredFee) || configuredFee < 0) return json({ error: "A taxa de entrega está configurada incorretamente. Fale com a loja." }, 503);
+    const deliveryFee = configuredFee;
     const total = Number((subtotal + deliveryFee).toFixed(2));
+    if (!Number.isFinite(total) || total <= 0 || total > 100000) return json({ error: "O valor total do pedido é inválido." }, 400);
     const orderId = crypto.randomUUID();
     const origin = env.PUBLIC_SITE_URL || url.origin;
     const preference = {
@@ -119,7 +132,7 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   }
 
   if (url.pathname === "/api/webhooks/mercadopago" && request.method === "POST") {
-    if (!env.MP_WEBHOOK_SECRET) return json({ error: "Webhook secret não configurado." }, 503);
+    if (!env.MP_WEBHOOK_SECRET || !env.MP_ACCESS_TOKEN) return json({ error: "Credenciais de notificação do Mercado Pago não configuradas." }, 503);
     const signature = request.headers.get("x-signature") ?? "";
     const requestId = request.headers.get("x-request-id") ?? "";
     const dataId = url.searchParams.get("data.id") ?? "";
@@ -141,9 +154,14 @@ async function api(request: Request, env: Env): Promise<Response | null> {
     if (!paymentResponse.ok || !payment.external_reference) return json({ error: "Não foi possível validar o pagamento." }, 502);
     const order = await env.DB.prepare("SELECT id FROM orders WHERE id = ?").bind(String(payment.external_reference)).first<{ id: string }>();
     if (!order) return json({ received: true });
+    const savedOrder = await env.DB.prepare("SELECT total FROM orders WHERE id = ?").bind(order.id).first<{ total: number }>();
+    if (!savedOrder || payment.currency_id !== "BRL" || Math.abs(money(payment.transaction_amount) - money(savedOrder.total)) > 0.01) {
+      return json({ error: "Os dados do pagamento não correspondem ao pedido." }, 409);
+    }
     const approved = payment.status === "approved";
+    const paymentStatus = String(payment.status ?? "unknown");
     await env.DB.prepare("UPDATE orders SET payment_status = ?, status = CASE WHEN ? = 1 THEN 'paid' ELSE status END, mp_payment_id = ?, updated_at = datetime('now') WHERE id = ?")
-      .bind(String(payment.status ?? "unknown"), approved ? 1 : 0, String(payment.id), order.id).run();
+      .bind(paymentStatus, approved ? 1 : 0, String(payment.id), order.id).run();
     return json({ received: true });
   }
 
@@ -177,8 +195,11 @@ async function api(request: Request, env: Env): Promise<Response | null> {
     if (url.pathname.startsWith("/api/admin/products/") && request.method === "PATCH") {
       const id = decodeURIComponent(url.pathname.slice("/api/admin/products/".length));
       const body: any = await request.json().catch(() => ({}));
+      if (body.price != null && (!Number.isFinite(Number(body.price)) || Number(body.price) <= 0)) return json({ error: "Informe um preço válido." }, 400);
+      if (body.stock != null && (!Number.isInteger(Number(body.stock)) || Number(body.stock) < 0)) return json({ error: "Informe um estoque válido." }, 400);
+      if (body.name != null && !String(body.name).trim()) return json({ error: "O nome do produto não pode ficar vazio." }, 400);
       await env.DB.prepare("UPDATE products SET name = COALESCE(?, name), description = COALESCE(?, description), price = COALESCE(?, price), image_url = COALESCE(?, image_url), category = COALESCE(?, category), active = COALESCE(?, active), stock = COALESCE(?, stock), updated_at = datetime('now') WHERE id = ?")
-        .bind(body.name ?? null, body.description ?? null, body.price == null ? null : Number(body.price), body.image_url ?? null, body.category ?? null, body.active == null ? null : (body.active ? 1 : 0), body.stock == null ? null : Number(body.stock), id).run();
+        .bind(body.name == null ? null : String(body.name).trim().slice(0, 120), body.description == null ? null : String(body.description).slice(0, 500), body.price == null ? null : Number(body.price), body.image_url == null ? null : String(body.image_url).slice(0, 1000), body.category == null ? null : String(body.category).slice(0, 60), body.active == null ? null : (body.active ? 1 : 0), body.stock == null ? null : Number(body.stock), id).run();
       return json({ ok: true });
     }
     if (url.pathname.startsWith("/api/admin/products/") && request.method === "DELETE") {
