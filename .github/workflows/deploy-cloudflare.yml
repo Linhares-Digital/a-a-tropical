@@ -73,7 +73,7 @@ jobs:
           set -euo pipefail
           URL="https://acai-tropical.yurilinharespz.workers.dev"
           for attempt in 1 2 3 4 5 6; do
-            BODY="$(curl --fail --silent --show-error "$URL/api/health" || true)"
+            BODY="$(curl --max-time 10 --silent --show-error "$URL/api/health" || true)"
             if echo "$BODY" | grep -q '"ok":true'; then
               echo "Açaí Tropical Worker health endpoint responded: $BODY"
               break
@@ -84,6 +84,7 @@ jobs:
       - name: Verify live catalog API
         run: |
           set -euo pipefail
-          BODY="$(curl --fail --silent --show-error "https://acai-tropical.yurilinharespz.workers.dev/api/catalog")"
+          BODY="$(curl --max-time 10 --silent --show-error "https://acai-tropical.yurilinharespz.workers.dev/api/catalog" || true)"
+          echo "Catalog response: $BODY"
           echo "$BODY" | grep -q '"products"' || (echo "::error::Catalog API did not return products." && exit 1)
           echo "Açaí catalog API is returning products from D1."
