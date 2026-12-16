@@ -20,8 +20,9 @@ export function InteractiveAcaiShowcase() {
               type="button"
               key={bowl.name}
               className={`acai-choice ${position} ${bowl.tone}`}
-              onPointerEnter={(event) => { if (event.pointerType === "mouse") setActive(index); }}
+              onPointerEnter={() => setActive(index)}
               onPointerDown={() => setActive(index)}
+              onPointerLeave={(event) => { if (event.pointerType === "touch") setActive(0); }}
               onFocus={() => setActive(index)}
               onClick={() => setActive(index)}
               aria-pressed={active === index}
