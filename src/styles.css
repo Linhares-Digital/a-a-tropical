@@ -725,3 +725,68 @@ body,.tropical-site{background:#241039;color:#f8edff}
 }
 
 .catalog-demo-note{margin:20px 0 0;text-align:center;color:#8c86a7;font-size:10px;line-height:1.7}
+
+
+/* COVERFLOW 3D — vitrine principal do Açaí Tropical */
+.hero-art.acai-showcase{
+  height:560px!important;min-height:560px!important;display:grid!important;place-items:center!important;
+  perspective:1350px!important;overflow:hidden!important;isolation:isolate;
+}
+.acai-showcase .acai-orbit-glow{width:66%;opacity:.75}
+.acai-showcase .acai-orbit-ring{width:78%;height:38%;transform:rotateX(68deg) rotateZ(0deg)}
+.acai-showcase .acai-orbit-stage{
+  position:relative;width:100%;height:100%;transform-style:preserve-3d;perspective:1350px;
+}
+.acai-showcase .acai-orbit-item{
+  left:50%;top:48%;width:clamp(205px,23vw,290px);height:440px;
+  transform-origin:50% 55%;transition:transform .62s cubic-bezier(.22,.75,.22,1),opacity .48s ease,filter .48s ease;
+  will-change:transform,opacity;backface-visibility:hidden;
+}
+.acai-showcase .acai-orbit-image{height:370px}
+.acai-showcase .acai-orbit-item.orbit-active{
+  z-index:10;opacity:1;pointer-events:auto;
+  transform:translate(-50%,-50%) translateX(0) translateZ(115px) rotateY(0deg) scale(1.08);
+}
+.acai-showcase .acai-orbit-item.orbit-right{
+  z-index:8;opacity:.9;pointer-events:auto;
+  transform:translate(-50%,-50%) translateX(78%) translateZ(-45px) rotateY(-42deg) scale(.84);
+}
+.acai-showcase .acai-orbit-item.orbit-left{
+  z-index:8;opacity:.9;pointer-events:auto;
+  transform:translate(-50%,-50%) translateX(-78%) translateZ(-45px) rotateY(42deg) scale(.84);
+}
+.acai-showcase .acai-orbit-item.orbit-far-right{
+  z-index:5;opacity:.48;pointer-events:auto;
+  transform:translate(-50%,-50%) translateX(145%) translateZ(-155px) rotateY(-52deg) scale(.66);
+}
+.acai-showcase .acai-orbit-item.orbit-far-left{
+  z-index:5;opacity:.48;pointer-events:auto;
+  transform:translate(-50%,-50%) translateX(-145%) translateZ(-155px) rotateY(52deg) scale(.66);
+}
+.acai-showcase .acai-orbit-item:not(.orbit-active):hover,
+.acai-showcase .acai-orbit-item:not(.orbit-active):focus-visible{opacity:1;filter:drop-shadow(0 28px 24px #10031fbb)}
+.acai-showcase .acai-orbit-label{bottom:0}
+@media(max-width:900px){
+  .hero-art.acai-showcase{height:490px!important;min-height:490px!important}
+  .acai-showcase .acai-orbit-item{width:clamp(185px,30vw,235px);height:390px}
+  .acai-showcase .acai-orbit-image{height:330px}
+  .acai-showcase .acai-orbit-item.orbit-active{transform:translate(-50%,-50%) translateZ(85px) scale(1.04)}
+  .acai-showcase .acai-orbit-item.orbit-right{transform:translate(-50%,-50%) translateX(70%) translateZ(-35px) rotateY(-38deg) scale(.78)}
+  .acai-showcase .acai-orbit-item.orbit-left{transform:translate(-50%,-50%) translateX(-70%) translateZ(-35px) rotateY(38deg) scale(.78)}
+  .acai-showcase .acai-orbit-item.orbit-far-right{transform:translate(-50%,-50%) translateX(130%) translateZ(-115px) rotateY(-48deg) scale(.58)}
+  .acai-showcase .acai-orbit-item.orbit-far-left{transform:translate(-50%,-50%) translateX(-130%) translateZ(-115px) rotateY(48deg) scale(.58)}
+}
+@media(max-width:520px){
+  .hero-art.acai-showcase{height:405px!important;min-height:405px!important;overflow:hidden!important}
+  .acai-showcase .acai-orbit-glow{width:90%}
+  .acai-showcase .acai-orbit-ring{width:112%;height:34%}
+  .acai-showcase .acai-orbit-item{width:clamp(165px,48vw,205px);height:325px}
+  .acai-showcase .acai-orbit-image{height:278px}
+  .acai-showcase .acai-orbit-item.orbit-active{transform:translate(-50%,-50%) translateZ(55px) scale(1.02)}
+  .acai-showcase .acai-orbit-item.orbit-right{transform:translate(-50%,-50%) translateX(63%) translateZ(-25px) rotateY(-34deg) scale(.7)}
+  .acai-showcase .acai-orbit-item.orbit-left{transform:translate(-50%,-50%) translateX(-63%) translateZ(-25px) rotateY(34deg) scale(.7)}
+  .acai-showcase .acai-orbit-item.orbit-far-right{transform:translate(-50%,-50%) translateX(112%) translateZ(-85px) rotateY(-44deg) scale(.5);opacity:.3}
+  .acai-showcase .acai-orbit-item.orbit-far-left{transform:translate(-50%,-50%) translateX(-112%) translateZ(-85px) rotateY(44deg) scale(.5);opacity:.3}
+  .acai-showcase .acai-orbit-label{min-width:135px;padding:7px 9px}
+}
+@media(prefers-reduced-motion:reduce){.acai-showcase .acai-orbit-item{transition:none!important}}
