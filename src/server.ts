@@ -45,7 +45,14 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   if (url.pathname === "/api/catalog" && request.method === "GET") {
     const productRows = await env.DB.prepare("SELECT id, name, description, price, image_url AS image, category FROM products WHERE active = 1 ORDER BY created_at ASC").all();
     const addonRows = await env.DB.prepare("SELECT name, price FROM addons WHERE active = 1 ORDER BY name ASC").all();
-    return json({ products: productRows.results, addons: addonRows.results });
+    const settingsRows = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('delivery_fee', 'store_open')").all<{ key: string; value: string }>();
+    const settings = Object.fromEntries(settingsRows.results.map((row) => [row.key, row.value]));
+    return json({
+      products: productRows.results,
+      addons: addonRows.results,
+      deliveryFee: Math.max(0, Number(settings.delivery_fee ?? 0) || 0),
+      storeOpen: settings.store_open !== "false",
+    });
   }
 
   if (url.pathname === "/api/health" && request.method === "GET") {
