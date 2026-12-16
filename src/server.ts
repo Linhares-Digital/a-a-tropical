@@ -1,5 +1,4 @@
 import "./lib/error-capture";
-import { env as cloudflareEnv } from "cloudflare:workers";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -267,7 +266,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, rawEnv: unknown, ctx: unknown) {
     try {
-      const runtimeEnv = cloudflareEnv as unknown as Env;
+      const runtimeEnv = ((request as any)?.runtime?.cloudflare?.env ?? (request as any)?.runtime?.env ?? {}) as Env;
       const requestPath = new URL(request.url).pathname;
       if (requestPath === "/api/health") {
         return json({
