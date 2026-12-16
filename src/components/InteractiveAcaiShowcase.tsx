@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 const bowls = [
-  { name: "Tropical Clássico", detail: "Açaí, banana e granola", image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-e-banana-png/preview.webp", tone: "classic" },
-  { name: "Morango Lovers", detail: "Açaí, banana e mel", image: "https://cdn.imagensempng.com.br/images/acai-em-copo-com-banana-granola-e-mel-png/preview.webp", tone: "berry" },
-  { name: "Tentação Tropical", detail: "Açaí, granola, amendoim e mel", image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-amendoim-e-mel-png/preview.webp", tone: "special" },
+  { name: "Tropical Clássico", detail: "Açaí com banana e granola", image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-e-banana-png/preview.webp", tone: "classic" },
+  { name: "Morango Lovers", detail: "Açaí cremoso com morangos", image: "https://cdn.imagensempng.com.br/images/acai-em-copo-com-banana-granola-e-mel-png/preview.webp", tone: "berry" },
+  { name: "Tentação Tropical", detail: "Açaí com toppings especiais", image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-amendoim-e-mel-png/preview.webp", tone: "special" },
 ];
 
 export function InteractiveAcaiShowcase() {
@@ -25,9 +25,9 @@ export function InteractiveAcaiShowcase() {
               onFocus={() => setActive(index)}
               onClick={() => setActive(index)}
               aria-pressed={active === index}
-              aria-label={`Selecionar ${bowl.name}`}
+              aria-label={`Escolher ${bowl.name}`}
             >
-              <span className="acai-choice-image"><img src={bowl.image} alt={bowl.name} /></span>
+              <span className="acai-choice-image"><img src={bowl.image} alt={bowl.name} draggable="false" /></span>
               <span className="acai-choice-label"><b>{bowl.name}</b><small>{bowl.detail}</small></span>
             </button>
           );
