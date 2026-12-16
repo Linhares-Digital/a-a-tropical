@@ -723,3 +723,5 @@ body,.tropical-site{background:#241039;color:#f8edff}
   .admin-settings,.admin-product-form{grid-template-columns:1fr;padding:11px}
   .admin-settings .btn-yellow,.admin-product-form .btn-yellow{grid-column:1}
 }
+
+.catalog-demo-note{margin:20px 0 0;text-align:center;color:#8c86a7;font-size:10px;line-height:1.7}
