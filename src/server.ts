@@ -113,31 +113,52 @@ async function api(request: Request, env: Env): Promise<Response | null> {
     if (!Number.isFinite(total) || total <= 0 || total > 100000) return json({ error: "O valor total do pedido é inválido." }, 400);
     const orderId = crypto.randomUUID();
     const origin = env.PUBLIC_SITE_URL || url.origin;
-    const preference = {
-      items: [...normalized.map(item => ({ id: item.id, title: item.title, quantity: item.quantity, currency_id: "BRL", unit_price: item.unit_price })), ...(deliveryFee > 0 ? [{ id: "delivery-fee", title: "Taxa de entrega", quantity: 1, currency_id: "BRL", unit_price: deliveryFee }] : [])],
-      external_reference: orderId,
-      notification_url: origin + "/api/webhooks/mercadopago",
-      back_urls: { success: origin + "/?payment=success", pending: origin + "/?payment=pending", failure: origin + "/?payment=failure" },
-      auto_return: "approved",
-      metadata: { order_id: orderId },
-    };
-    const mp = await fetch("https://api.mercadopago.com/checkout/preferences", {
-      method: "POST",
-      headers: { authorization: "Bearer " + env.MP_ACCESS_TOKEN, "content-type": "application/json", "x-idempotency-key": orderId },
-      body: JSON.stringify(preference),
-    });
-    const mpData: any = await mp.json().catch(() => ({}));
-    if (!mp.ok || !mpData.init_point) {
-      console.error("Mercado Pago preference error", mp.status, mpData);
-      return json({ error: "Não foi possível iniciar o pagamento no Mercado Pago. Tente novamente." }, 502);
+    let checkoutUrl: string | null = null;
+    let preferenceId: string | null = null;
+    if (env.MP_ACCESS_TOKEN) {
+      const preference = {
+        items: [...normalized.map(item => ({ id: item.id, title: item.title, quantity: item.quantity, currency_id: "BRL", unit_price: item.unit_price })), ...(deliveryFee > 0 ? [{ id: "delivery-fee", title: "Taxa de entrega", quantity: 1, currency_id: "BRL", unit_price: deliveryFee }] : [])],
+        external_reference: orderId,
+        notification_url: origin + "/api/webhooks/mercadopago",
+        back_urls: { success: origin + "/?payment=success", pending: origin + "/?payment=pending", failure: origin + "/?payment=failure" },
+        auto_return: "approved",
+        metadata: { order_id: orderId },
+      };
+      const mp = await fetch("https://api.mercadopago.com/checkout/preferences", {
+        method: "POST",
+        headers: { authorization: "Bearer " + env.MP_ACCESS_TOKEN, "content-type": "application/json", "x-idempotency-key": orderId },
+        body: JSON.stringify(preference),
+      });
+      const mpData: any = await mp.json().catch(() => ({}));
+      if (!mp.ok || !mpData.init_point) {
+        console.error("Mercado Pago preference error", mp.status, mpData);
+        return json({ error: "Não foi possível iniciar o pagamento online. Tente novamente ou fale com a loja." }, 502);
+      }
+      checkoutUrl = String(mpData.init_point);
+      preferenceId = String(mpData.id);
     }
-    await env.DB.prepare("INSERT INTO orders (id, customer_name, customer_phone, customer_address, fulfillment, subtotal, delivery_fee, total, status, payment_status, mp_preference_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'received', 'pending', ?, datetime('now'))")
-      .bind(orderId, String(customer.name).trim().slice(0, 120), String(customer.phone).trim().slice(0, 40), String(customer.address ?? "").trim().slice(0, 400), customer.delivery === "pickup" ? "pickup" : "delivery", subtotal, deliveryFee, total, String(mpData.id)).run();
+    await env.DB.prepare("INSERT INTO orders (id, customer_name, customer_phone, customer_address, fulfillment, subtotal, delivery_fee, total, status, payment_status, mp_preference_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?, datetime('now'))")
+      .bind(orderId, String(customer.name).trim().slice(0, 120), String(customer.phone).trim().slice(0, 40), String(customer.address ?? "").trim().slice(0, 400), customer.delivery === "pickup" ? "pickup" : "delivery", subtotal, deliveryFee, total, checkoutUrl ? "pending" : "awaiting_manual_confirmation", preferenceId).run();
     for (const item of normalized) {
       await env.DB.prepare("INSERT INTO order_items (id, order_id, product_id, product_name, quantity, unit_price, note) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .bind(crypto.randomUUID(), orderId, item.id, item.title, item.quantity, item.unit_price, item.note ?? "").run();
     }
-    return json({ orderId, checkoutUrl: mpData.init_point });
+    if (checkoutUrl) return json({ orderId, checkoutUrl });
+    const orderLines = normalized.map(item => item.quantity + "x " + item.title + (item.note ? " (" + item.note + ")" : "") + " — " + (item.unit_price * item.quantity).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+    const message = [
+      "Olá, Açaí Tropical! Quero confirmar este pedido:",
+      "Pedido: " + orderId.slice(0, 8).toUpperCase(),
+      ...orderLines,
+      "Subtotal: " + subtotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
+      "Entrega: " + deliveryFee.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
+      "Total estimado: " + total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
+      "Cliente: " + String(customer.name).trim(),
+      "WhatsApp: " + String(customer.phone).trim(),
+      "Recebimento: " + (customer.delivery === "pickup" ? "Retirada" : "Entrega"),
+      "Endereço: " + (String(customer.address ?? "").trim() || "Não informado"),
+      "Confirme disponibilidade, prazo e forma de pagamento, por favor."
+    ].join("\\n");
+    return json({ orderId, whatsappUrl: "https://wa.me/5562994897943?text=" + encodeURIComponent(message), manualConfirmation: true });
   }
 
   if (url.pathname === "/api/webhooks/mercadopago" && request.method === "POST") {
