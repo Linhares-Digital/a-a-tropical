@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const acaiProducts = [
   {
@@ -36,16 +36,6 @@ const acaiProducts = [
 export function InteractiveAcaiShowcase() {
   const [active, setActive] = useState(0);
 
-  // A vitrine avança sozinha, como um carrossel; qualquer toque ou foco
-  // também traz o produto escolhido para a frente.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      setActive((current) => (current + 1) % acaiProducts.length);
-    }, 3200);
-    return () => window.clearInterval(timer);
-  }, []);
-
   return (
     <div className="hero-art acai-showcase" aria-label="Vitrine giratória de açaís">
       <div className="acai-orbit-glow" aria-hidden="true" />
@@ -72,12 +62,14 @@ export function InteractiveAcaiShowcase() {
               onPointerEnter={(event) => {
                 if (event.pointerType === "mouse") setActive(index);
               }}
-              onPointerDown={() => setActive(index)}
+              onPointerDown={(event) => {
+                if (event.pointerType !== "mouse") setActive(index);
+              }}
               onFocus={() => setActive(index)}
               onClick={() => setActive(index)}
               aria-pressed={active === index}
-              aria-label={`Destacar ${product.name}`}
-              tabIndex={relative === 3 ? -1 : 0}
+              aria-label={`Trazer ${product.name} para a frente`}
+              tabIndex={0}
             >
               <span className="acai-orbit-image">
                 <img src={product.image} alt={product.name} draggable={false} loading="eager" />
@@ -91,7 +83,7 @@ export function InteractiveAcaiShowcase() {
         })}
       </div>
       <div className="acai-orbit-hint">
-        <span>✦</span> VITRINE GIRATÓRIA · TOQUE PARA ESCOLHER
+        <span>✦</span> PASSE O CURSOR OU TOQUE NOS PRODUTOS PARA GIRAR
       </div>
     </div>
   );
