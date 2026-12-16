@@ -393,3 +393,22 @@ body,.tropical-site{background:#241039;color:#f8edff}
   .acai-showcase .showcase-hint{bottom:1px;font-size:6px;letter-spacing:.5px;padding:8px 10px}
 }
 @media(prefers-reduced-motion:reduce){.acai-choice,.acai-choice-image img{transition:none!important}}
+
+
+/* Imagens PNG/WebP com transparência real: remover recorte artificial e mistura de cor */
+.acai-choice-image,
+.acai-choice-image img{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+}
+.acai-choice-image img{
+  clip-path:none!important;
+  mix-blend-mode:normal!important;
+  object-fit:contain!important;
+  object-position:center bottom!important;
+  filter:drop-shadow(0 24px 22px #10031f88) saturate(1.12)!important;
+}
+.acai-choice.is-center .acai-choice-image img{
+  filter:drop-shadow(0 32px 26px #10031faa) saturate(1.16)!important;
+}
