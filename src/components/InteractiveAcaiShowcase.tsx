@@ -20,7 +20,9 @@ export function InteractiveAcaiShowcase() {
               type="button"
               key={bowl.name}
               className={`acai-choice ${position} ${bowl.tone}`}
-              onMouseEnter={() => setActive(index)}
+              onMouseEnter={(event) => {
+                if (event.pointerType !== "touch") setActive(index);
+              }}
               onPointerDown={(event) => {
                 if (event.pointerType === "touch" || event.pointerType === "pen") setActive(index);
               }}
@@ -29,7 +31,7 @@ export function InteractiveAcaiShowcase() {
               aria-pressed={active === index}
               aria-label={`Escolher ${bowl.name}`}
             >
-              <span className="acai-choice-image"><img src={bowl.image} alt={bowl.name} draggable="false" /></span>
+              <span className="acai-choice-image"><img src={bowl.image} alt={bowl.name} draggable="false" loading="eager" /></span>
               <span className="acai-choice-label"><b>{bowl.name}</b><small>{bowl.detail}</small></span>
             </button>
           );
