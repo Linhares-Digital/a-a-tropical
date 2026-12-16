@@ -31,12 +31,6 @@ const acaiProducts = [
     image: "https://cdn.imagensempng.com.br/images/acai-bowl-com-frutas-frescas-e-granola-png/preview.webp",
     shape: "bowl",
   },
-  {
-    name: "Copo Crocante",
-    detail: "Açaí, amendoim e fio de mel",
-    image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-amendoim-e-mel-png/preview.webp",
-    shape: "cup",
-  },
 ];
 
 export function InteractiveAcaiShowcase() {
@@ -83,7 +77,7 @@ export function InteractiveAcaiShowcase() {
               onClick={() => setActive(index)}
               aria-pressed={active === index}
               aria-label={`Destacar ${product.name}`}
-              tabIndex={relative > 2 ? -1 : 0}
+              tabIndex={relative === 3 ? -1 : 0}
             >
               <span className="acai-orbit-image">
                 <img src={product.image} alt={product.name} draggable={false} loading="eager" />
