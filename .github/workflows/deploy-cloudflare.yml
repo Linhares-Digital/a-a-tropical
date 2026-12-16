@@ -18,31 +18,40 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Build application
-        run: bun run build
-      - name: Configure Cloudflare credentials
+
+      - name: Validate Cloudflare credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          test -n "$CLOUDFLARE_API_TOKEN" || (echo "Missing CLOUDFLARE_API_TOKEN secret" && exit 1)
-          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "Missing CLOUDFLARE_ACCOUNT_ID secret" && exit 1)
-      - name: Ensure D1 database exists and configure binding
+          test -n "$CLOUDFLARE_API_TOKEN" || (echo "::error::Missing CLOUDFLARE_API_TOKEN secret" && exit 1)
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret" && exit 1)
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Resolve and write the real D1 ID BEFORE the build. Nitro embeds Wrangler
+      # configuration into .output, so changing wrangler.jsonc after build is too late.
+      - name: Resolve D1 database and configure Wrangler
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           bunx wrangler d1 create acai-tropical-db >/tmp/d1-create.log 2>&1 || true
           bunx wrangler d1 list --json > /tmp/d1-list.json
-          DB_ID=$(node -e "const fs=require('fs');const d=JSON.parse(fs.readFileSync('/tmp/d1-list.json','utf8'));const x=d.find(v=>v.name==='acai-tropical-db');if(!x)process.exit(2);process.stdout.write(x.uuid)")
-          DB_ID="$DB_ID" node -e "const fs=require('fs');const p='wrangler.jsonc';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.account_id=process.env.CLOUDFLARE_ACCOUNT_ID;c.d1_databases[0].database_id=process.env.DB_ID;fs.writeFileSync(p,JSON.stringify(c,null,2))"
+          DB_ID=$(node -e "const fs=require('fs');const d=JSON.parse(fs.readFileSync('/tmp/d1-list.json','utf8'));const x=d.find(v=>v.name==='acai-tropical-db');const id=x&&(x.uuid||x.database_id);if(!id||! /^[0-9a-f-]{36}$/i.test(id)){console.error('Could not resolve the real D1 database ID for acai-tropical-db');process.exit(2)}process.stdout.write(id)")
+          DB_ID="$DB_ID" node -e "const fs=require('fs');const p='wrangler.jsonc';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.account_id=process.env.CLOUDFLARE_ACCOUNT_ID;c.d1_databases[0].database_id=process.env.DB_ID;fs.writeFileSync(p,JSON.stringify(c,null,2)+'\\n')"
+          echo "Resolved D1 database ID and updated wrangler.jsonc."
+
       - name: Apply D1 migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: bunx wrangler d1 migrations apply acai-tropical-db --remote
+        run: bunx wrangler d1 migrations apply acai-tropical-db --remote --config wrangler.jsonc
+
+      - name: Build application
+        run: bun run build
+
       - name: Configure Worker secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -51,11 +60,12 @@ jobs:
           MP_WEBHOOK_SECRET: ${{ secrets.MP_WEBHOOK_SECRET }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
         run: |
-          if [ -n "$MP_ACCESS_TOKEN" ]; then printf '%s' "$MP_ACCESS_TOKEN" | bunx wrangler secret put MP_ACCESS_TOKEN; fi
-          if [ -n "$MP_WEBHOOK_SECRET" ]; then printf '%s' "$MP_WEBHOOK_SECRET" | bunx wrangler secret put MP_WEBHOOK_SECRET; fi
-          if [ -n "$ADMIN_TOKEN" ]; then printf '%s' "$ADMIN_TOKEN" | bunx wrangler secret put ADMIN_TOKEN; fi
+          if [ -n "$MP_ACCESS_TOKEN" ]; then printf '%s' "$MP_ACCESS_TOKEN" | bunx wrangler secret put MP_ACCESS_TOKEN --config wrangler.jsonc; else echo "::warning::MP_ACCESS_TOKEN is not configured; online checkout will remain disabled."; fi
+          if [ -n "$MP_WEBHOOK_SECRET" ]; then printf '%s' "$MP_WEBHOOK_SECRET" | bunx wrangler secret put MP_WEBHOOK_SECRET --config wrangler.jsonc; else echo "::warning::MP_WEBHOOK_SECRET is not configured; payment notifications will remain disabled."; fi
+          if [ -n "$ADMIN_TOKEN" ]; then printf '%s' "$ADMIN_TOKEN" | bunx wrangler secret put ADMIN_TOKEN --config wrangler.jsonc; else echo "::warning::ADMIN_TOKEN is not configured; admin panel will remain locked."; fi
+
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: bunx wrangler deploy
+        run: bunx wrangler deploy --config wrangler.jsonc
