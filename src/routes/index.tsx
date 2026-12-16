@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { InteractiveAcaiShowcase } from "../components/InteractiveAcaiShowcase";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, ChevronDown, Clock3, Instagram, MapPin, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, Truck, X, Zap } from "lucide-react";
 
@@ -119,7 +120,7 @@ function Index() {
         <div className="hero-actions"><a className="btn-yellow" href="#cardapio">PEÇA AGORA <ArrowRight size={18}/></a><button className="btn-outline" onClick={()=>setBuilderOpen(true)}>MONTE SEU AÇAÍ <Zap size={17}/></button></div>
         <div className="hero-proof"><div className="avatar-stack"><i>🍓</i><i>🍌</i><i>🥝</i></div><div><div className="stars">★★★★★</div><small>Feito com carinho em cada colherada</small></div></div>
       </div>
-      <div className="hero-art" aria-label="Açaí com frutas frescas"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><span className="float-fruit fruit-one">🍓</span><span className="float-fruit fruit-two">🍌</span><span className="float-fruit fruit-three">🫐</span><span className="float-fruit fruit-four">🥥</span><div className="hero-product"><img src="https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=1100&q=90" alt="Copo de açaí com frutas e acompanhamentos"/><div className="product-sticker">100%<small>VIBE<br/>TROPICAL</small></div></div><div className="floating-note"><span>💜</span><div><b>Feito na hora</b><small>Do jeitinho que você ama</small></div></div></div>
+      <InteractiveAcaiShowcase />
       <div className="hero-bottom"><span>FRESQUINHO • CREMOSO • IRRESISTÍVEL</span><span>ROLE PARA DESCOBRIR ↓</span></div>
     </section>
 
