@@ -112,7 +112,7 @@ function Index() {
         "Recebimento: "+(customer.delivery==="pickup"?"Retirada":"Entrega"),
         "Endereço: "+(customer.address||"Não informado"),
         "Confirme disponibilidade, taxa de entrega e forma de pagamento, por favor."
-      ].join("\\n");
+      ].join("\n");
       setNotice("Abrindo o WhatsApp para concluir seu pedido.");
       window.location.href="https://wa.me/5562994897943?text="+encodeURIComponent(message);
     }
