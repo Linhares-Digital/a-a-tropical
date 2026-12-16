@@ -98,8 +98,9 @@ function Index() {
       const response=await fetch("/api/orders",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({customer,items:cart.map(i=>({id:i.product.id,name:i.product.name,quantity:i.quantity,note:i.note}))})});
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Não foi possível criar o pedido.");
-      if(data.checkoutUrl) window.location.href=data.checkoutUrl;
-      else {setNotice("Pedido registrado! Configure o Mercado Pago para ativar o pagamento online.");setCart([]);setCartOpen(false);}
+      if(data.checkoutUrl) { window.location.href=data.checkoutUrl; return; }
+      if(data.whatsappUrl) { window.location.href=data.whatsappUrl; return; }
+      setNotice("Pedido registrado e aguardando confirmação da loja.");setCart([]);setCartOpen(false);
     } catch(e) {setNotice(e instanceof Error?e.message:"Erro ao finalizar pedido.");}
     finally {setBusy(false);}
   }
