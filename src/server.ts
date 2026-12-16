@@ -41,7 +41,7 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/")) return null;
   if (url.pathname === "/api/health" && request.method === "GET") {
-    return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseBindingAvailable: Boolean(runtimeEnv.DB) });
+    return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseBindingAvailable: Boolean(env.DB) });
   }
   if (!env.DB) return json({ error: "Banco de dados Cloudflare D1 não está vinculado ao Worker." }, 503);
 
@@ -272,7 +272,7 @@ export default {
         return json({
           ok: true,
           backend: "Cloudflare Workers",
-          databaseBindingAvailable: Boolean(env.DB),
+          databaseBindingAvailable: Boolean(runtimeEnv.DB),
         });
       }
       const apiResponse = await api(request, runtimeEnv);
