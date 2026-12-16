@@ -269,8 +269,17 @@ export default {
     try {
       const requestPath = new URL(request.url).pathname;
       if (requestPath === "/api/health") {
-        const dbAvailable = Boolean((rawEnv as Env | undefined)?.DB);
-        return json({ ok: true, backend: "Cloudflare Workers", databaseBindingAvailable: dbAvailable });
+        const raw = rawEnv as Record<string, unknown> | undefined;
+        const context = ctx as Record<string, unknown> | undefined;
+        const nested = (raw?.env ?? context?.env ?? context?.cloudflare) as Record<string, unknown> | undefined;
+        return json({
+          ok: true,
+          backend: "Cloudflare Workers",
+          databaseBindingAvailable: Boolean(raw?.DB ?? nested?.DB),
+          environmentKeys: Object.keys(raw ?? {}),
+          contextKeys: Object.keys(context ?? {}),
+          nestedEnvironmentKeys: Object.keys(nested ?? {}),
+        });
       }
       const env = rawEnv as Env;
       const apiResponse = await api(request, env);
