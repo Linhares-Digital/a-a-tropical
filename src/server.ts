@@ -150,7 +150,7 @@ async function api(request: Request, env: Env): Promise<Response | null> {
       "Recebimento: " + (customer.delivery === "pickup" ? "Retirada" : "Entrega"),
       "Endereço: " + (String(customer.address ?? "").trim() || "Não informado"),
       "Confirme disponibilidade, prazo e forma de pagamento, por favor."
-    ].join("\\n");
+    ].join("\n");
     return json({ orderId, whatsappUrl: "https://wa.me/5562994897943?text=" + encodeURIComponent(message), manualConfirmation: true });
   }
 
