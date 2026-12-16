@@ -1,82 +1,103 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-const bowls = [
-  { name: "Tropical Clássico", detail: "Açaí com banana e granola", image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-e-banana-png/preview.webp", tone: "classic" },
-  { name: "Morango Lovers", detail: "Açaí cremoso com morangos", image: "https://cdn.imagensempng.com.br/images/acai-em-copo-com-banana-granola-e-mel-png/preview.webp", tone: "berry" },
-  { name: "Tentação Tropical", detail: "Açaí com toppings especiais", image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-amendoim-e-mel-png/preview.webp", tone: "special" },
+const acaiProducts = [
+  {
+    name: "Tigela Tropical",
+    detail: "Banana fresca e granola crocante",
+    image: "https://cdn.imagensempng.com.br/images/tigela-de-acai-com-banana-e-granola-png/preview.webp",
+    shape: "bowl",
+  },
+  {
+    name: "Copo Supreme",
+    detail: "Açaí cremoso com banana e mel",
+    image: "https://cdn.imagensempng.com.br/images/acai-em-copo-com-banana-granola-e-mel-png/preview.webp",
+    shape: "cup",
+  },
+  {
+    name: "Bowl Frutas Vermelhas",
+    detail: "Morango, mirtilo e granola",
+    image: "https://cdn.imagensempng.com.br/images/tigela-de-acai-com-frutas-e-granola-png/preview.webp",
+    shape: "bowl",
+  },
+  {
+    name: "Copo Choco Crunch",
+    detail: "Chocolate cremoso e crocantes",
+    image: "https://cdn.imagensempng.com.br/images/acai-cremoso-com-cobertura-de-chocolate-e-granola-png/preview.webp",
+    shape: "cup",
+  },
+  {
+    name: "Bowl Tropical Mix",
+    detail: "Manga, morango, banana e blueberries",
+    image: "https://cdn.imagensempng.com.br/images/acai-bowl-com-frutas-frescas-e-granola-png/preview.webp",
+    shape: "bowl",
+  },
+  {
+    name: "Copo Crocante",
+    detail: "Açaí, amendoim e fio de mel",
+    image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-amendoim-e-mel-png/preview.webp",
+    shape: "cup",
+  },
 ];
 
 export function InteractiveAcaiShowcase() {
   const [active, setActive] = useState(0);
-  const showcaseRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
 
+  // A vitrine avança sozinha, como um carrossel; qualquer toque ou foco
+  // também traz o produto escolhido para a frente.
   useEffect(() => {
-    const showcase = showcaseRef.current;
-    const stage = stageRef.current;
-    if (!showcase || !stage) return;
-
-    let frame = 0;
-    const updateScrollMotion = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = showcase.getBoundingClientRect();
-        const viewportCenter = window.innerHeight / 2;
-        const showcaseCenter = rect.top + rect.height / 2;
-        const shift = Math.max(-38, Math.min(38, (viewportCenter - showcaseCenter) * 0.075));
-        stage.style.setProperty("--scroll-shift", `${shift.toFixed(1)}px`);
-      });
-    };
-
-    updateScrollMotion();
-    window.addEventListener("scroll", updateScrollMotion, { passive: true });
-    window.addEventListener("resize", updateScrollMotion);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", updateScrollMotion);
-      window.removeEventListener("resize", updateScrollMotion);
-    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      setActive((current) => (current + 1) % acaiProducts.length);
+    }, 3200);
+    return () => window.clearInterval(timer);
   }, []);
 
   return (
-    <div ref={showcaseRef} className="hero-art acai-showcase" aria-label="Escolha seu açaí favorito">
-      <div className="showcase-aura" aria-hidden="true" />
-      <div className="acai-selection-stage" ref={stageRef}>
-        {bowls.map((bowl, index) => {
+    <div className="hero-art acai-showcase" aria-label="Vitrine giratória de açaís">
+      <div className="acai-orbit-glow" aria-hidden="true" />
+      <div className="acai-orbit-ring" aria-hidden="true" />
+      <div className="acai-orbit-stage">
+        {acaiProducts.map((product, index) => {
+          const relative = (index - active + acaiProducts.length) % acaiProducts.length;
           const position =
-            index === active
-              ? "is-center"
-              : index === (active + 1) % bowls.length
-                ? "is-right"
-                : "is-left";
+            relative === 0
+              ? "orbit-active"
+              : relative === 1
+                ? "orbit-right"
+                : relative === 2
+                  ? "orbit-far-right"
+                  : relative === 3
+                    ? "orbit-far-left"
+                    : "orbit-left";
 
           return (
             <button
               type="button"
-              key={bowl.name}
-              className={`acai-choice ${position} ${bowl.tone}`}
-              onMouseEnter={() => setActive(index)}
-              onPointerDown={(event) => {
-                if (event.pointerType !== "mouse") setActive(index);
+              key={product.name}
+              className={`acai-orbit-item ${position} ${product.shape}`}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") setActive(index);
               }}
+              onPointerDown={() => setActive(index)}
               onFocus={() => setActive(index)}
               onClick={() => setActive(index)}
               aria-pressed={active === index}
-              aria-label={`Escolher ${bowl.name}`}
+              aria-label={`Destacar ${product.name}`}
+              tabIndex={relative > 2 ? -1 : 0}
             >
-              <span className="acai-choice-image">
-                <img src={bowl.image} alt={bowl.name} draggable={false} loading="eager" />
+              <span className="acai-orbit-image">
+                <img src={product.image} alt={product.name} draggable={false} loading="eager" />
               </span>
-              <span className="acai-choice-label">
-                <b>{bowl.name}</b>
-                <small>{bowl.detail}</small>
+              <span className="acai-orbit-label">
+                <b>{product.name}</b>
+                <small>{product.detail}</small>
               </span>
             </button>
           );
         })}
       </div>
-      <div className="showcase-hint">
-        <span>✦</span> TOQUE OU PASSE O CURSOR PARA ESCOLHER
+      <div className="acai-orbit-hint">
+        <span>✦</span> VITRINE GIRATÓRIA · TOQUE PARA ESCOLHER
       </div>
     </div>
   );
