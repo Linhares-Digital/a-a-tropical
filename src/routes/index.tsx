@@ -101,7 +101,21 @@ function Index() {
       if(data.checkoutUrl) { window.location.href=data.checkoutUrl; return; }
       if(data.whatsappUrl) { window.location.href=data.whatsappUrl; return; }
       setNotice("Pedido registrado e aguardando confirmação da loja.");setCart([]);setCartOpen(false);
-    } catch(e) {setNotice(e instanceof Error?e.message:"Erro ao finalizar pedido.");}
+    } catch(e) {
+      const lines=cart.map(i=>i.quantity+"x "+i.product.name+(i.note?" ("+i.note+")":"")+" — "+money(i.product.price*i.quantity));
+      const message=[
+        "Olá, Açaí Tropical! Quero confirmar este pedido:",
+        ...lines,
+        "Total estimado: "+money(total),
+        "Nome: "+customer.name,
+        "WhatsApp: "+customer.phone,
+        "Recebimento: "+(customer.delivery==="pickup"?"Retirada":"Entrega"),
+        "Endereço: "+(customer.address||"Não informado"),
+        "Confirme disponibilidade, taxa de entrega e forma de pagamento, por favor."
+      ].join("\\n");
+      setNotice("Abrindo o WhatsApp para concluir seu pedido.");
+      window.location.href="https://wa.me/5562994897943?text="+encodeURIComponent(message);
+    }
     finally {setBusy(false);}
   }
   async function loadOrders() {
