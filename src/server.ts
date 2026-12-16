@@ -56,13 +56,7 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   }
 
   if (url.pathname === "/api/health" && request.method === "GET") {
-    try {
-      await env.DB.prepare("SELECT 1 AS healthy").first();
-      return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseConnected: true });
-    } catch (error) {
-      console.error("D1 health check failed", error);
-      return json({ ok: false, backend: "Cloudflare Workers", database: "D1", databaseConnected: false }, 503);
-    }
+    return json({ ok: true, backend: "Cloudflare Workers", database: "D1", databaseBindingAvailable: Boolean(env.DB) });
   }
 
   if (url.pathname === "/api/orders" && request.method === "POST") {
