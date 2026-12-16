@@ -245,3 +245,74 @@ body,.tropical-site{background:#241039;color:#f8edff}
 .acai-choice.is-center .acai-choice-image img{animation:acaiCupFloat 4.8s ease-in-out infinite;}
 @media(max-width:680px){.acai-choice-image{height:88%!important}.acai-choice.is-center .acai-choice-image img{transform:translateZ(55px) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.acai-choice.is-center .acai-choice-image img{animation:none!important}}
+
+
+/* Correção responsiva do hero Açaí Tropical — mobile e tablets */
+@media (max-width: 900px) {
+  .site-header{height:70px;padding:0 5%;gap:12px}
+  .mobile-toggle{display:grid;place-items:center;order:3;font-size:24px}
+  .nav-links{display:none;position:absolute;top:100%;left:0;right:0;padding:18px 22px;z-index:40;flex-direction:column;align-items:stretch;gap:0;background:linear-gradient(160deg,#421766,#2b0d49);box-shadow:0 18px 30px #16062566}
+  .nav-links.open{display:flex}
+  .nav-links a{padding:13px 5px;font-size:14px;border-bottom:1px solid #ffffff18}
+  .cart-button{margin-left:auto;padding:10px 13px}
+  .hero{grid-template-columns:minmax(0,1fr);min-height:0;padding:54px 6% 78px;gap:18px}
+  .hero-copy{max-width:680px;width:100%;margin:0 auto;text-align:center}
+  .hero-copy>p{margin-left:auto;margin-right:auto}
+  .hero-actions,.hero-proof{justify-content:center}
+  .hero-art.acai-showcase{width:100%;height:440px;min-height:440px;margin:0 auto;display:block}
+  .acai-selection-stage{inset:0 3% 14%}
+  .acai-choice.is-center{left:31%;width:38%;top:0;height:100%;transform:translateZ(55px) scale(1.02)}
+  .acai-choice.is-left{left:2%;width:36%;top:12%;height:82%;transform:translateZ(-30px) rotateY(10deg) scale(.9)}
+  .acai-choice.is-right{left:62%;width:36%;top:12%;height:82%;transform:translateZ(-30px) rotateY(-10deg) scale(.9)}
+  .acai-choice-image{height:82%!important}
+  .acai-choice-image img{object-fit:contain!important;mix-blend-mode:multiply}
+  .acai-showcase .showcase-hint{bottom:36px;font-size:8px}
+  .acai-showcase .floating-note{display:none}
+  .hero-bottom{left:6%;right:6%;bottom:20px;font-size:7px}
+  .benefits{grid-template-columns:repeat(2,minmax(0,1fr));padding:22px 6%;row-gap:18px}
+  .benefits>div{justify-content:flex-start}
+  .section{padding:66px 6%}
+  .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width: 520px) {
+  .announcement{height:28px;font-size:7px;letter-spacing:.7px}
+  .site-header{height:64px;padding:0 4%}
+  .brand{font-size:14px;gap:7px}
+  .brand-mark{width:34px;height:34px;font-size:23px}
+  .cart-button{font-size:10px;padding:8px 10px;gap:6px}
+  .hero{padding:42px 5% 72px;gap:12px}
+  .hero h1{font-size:clamp(34px,9vw,46px);letter-spacing:-2px;margin:17px 0 14px}
+  .hero-copy>p{font-size:13px;line-height:1.65}
+  .hero-actions{gap:8px;margin-top:20px}
+  .btn-yellow,.btn-outline{padding:13px 15px;font-size:9px}
+  .hero-proof{margin-top:22px}
+  .hero-art.acai-showcase{height:350px;min-height:350px}
+  .acai-selection-stage{inset:0 0 13%}
+  .acai-choice{gap:5px}
+  .acai-choice.is-center{left:29%;width:42%;height:100%;top:0;transform:translateZ(35px) scale(1.02)}
+  .acai-choice.is-left{left:0;width:37%;height:86%;top:8%;transform:translateZ(-20px) rotateY(8deg) scale(.9)}
+  .acai-choice.is-right{left:63%;width:37%;height:86%;top:8%;transform:translateZ(-20px) rotateY(-8deg) scale(.9)}
+  .acai-choice-image{height:82%!important}
+  .acai-choice-image img{object-fit:contain!important;mix-blend-mode:multiply;filter:drop-shadow(0 14px 12px #10031f88) saturate(1.15)}
+  .acai-choice-label b{font-size:9px!important}
+  .acai-choice-label small{font-size:7px!important}
+  .acai-showcase .showcase-hint{bottom:28px;font-size:6px;padding:7px 9px}
+  .hero-bottom{font-size:6px;letter-spacing:1px}
+  .benefits{padding:18px 5%;gap:14px}
+  .benefits b{font-size:10px}
+  .benefits small{font-size:8px}
+  .section{padding:52px 5%}
+  .section-heading{align-items:flex-start;flex-direction:column}
+  .menu-tools{align-items:stretch;flex-direction:column}
+  .search-box{width:100%}
+  .product-grid{grid-template-columns:1fr;gap:16px}
+  .product-photo{height:230px}
+  .builder-banner{grid-template-columns:1fr;margin:0 5% 55px}
+  .builder-art{min-height:230px}
+  .builder-copy{padding:25px}
+  .builder-copy h2{font-size:40px}
+  .review-band{margin:0 5% 55px;flex-wrap:wrap;padding:22px}
+  .review-band .btn-yellow{margin-left:0}
+  .delivery-section{grid-template-columns:1fr;padding:55px 7%}
+  .footer{grid-template-columns:1fr 1fr;padding:42px 6% 20px;gap:25px}
+}
