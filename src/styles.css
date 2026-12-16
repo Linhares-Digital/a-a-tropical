@@ -664,3 +664,29 @@ body,.tropical-site{background:#241039;color:#f8edff}
   .acai-orbit-glow{animation:none}
   .acai-orbit-item,.acai-orbit-label{transition:none}
 }
+
+
+/* Interação da vitrine: todos os produtos permanecem acessíveis e podem assumir o primeiro plano. */
+.acai-showcase .acai-orbit-stage{overflow:visible;isolation:isolate}
+.acai-showcase .acai-orbit-item{pointer-events:auto;touch-action:pan-y;user-select:none}
+.acai-showcase .acai-orbit-item.orbit-far-right,
+.acai-showcase .acai-orbit-item.orbit-far-left{pointer-events:auto;opacity:.58;z-index:4}
+.acai-showcase .acai-orbit-item.orbit-far-right{
+  transform:translate(48%,-42%) rotateY(-30deg) rotateZ(11deg) scale(.62) translateZ(-125px)
+}
+.acai-showcase .acai-orbit-item.orbit-far-left{
+  transform:translate(-148%,-42%) rotateY(30deg) rotateZ(-11deg) scale(.62) translateZ(-125px)
+}
+.acai-showcase .acai-orbit-item.orbit-left,
+.acai-showcase .acai-orbit-item.orbit-right{z-index:6;pointer-events:auto}
+.acai-showcase .acai-orbit-item.orbit-active{z-index:20}
+.acai-showcase .acai-orbit-item:not(.orbit-active):hover,
+.acai-showcase .acai-orbit-item:not(.orbit-active):focus-visible{opacity:1;z-index:18}
+@media(max-width:900px){
+  .acai-showcase .acai-orbit-item.orbit-far-right{transform:translate(42%,-42%) rotateY(-28deg) scale(.56) translateZ(-95px)}
+  .acai-showcase .acai-orbit-item.orbit-far-left{transform:translate(-142%,-42%) rotateY(28deg) scale(.56) translateZ(-95px)}
+}
+@media(max-width:520px){
+  .acai-showcase .acai-orbit-item.orbit-far-right{transform:translate(38%,-42%) rotateY(-25deg) scale(.5) translateZ(-75px)}
+  .acai-showcase .acai-orbit-item.orbit-far-left{transform:translate(-138%,-42%) rotateY(25deg) scale(.5) translateZ(-75px)}
+}
