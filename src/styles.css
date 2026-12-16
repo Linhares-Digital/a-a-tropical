@@ -451,3 +451,19 @@ body,.tropical-site{background:#241039;color:#f8edff}
  .acai-showcase .showcase-hint{font-size:6px!important}
 }
 @media(prefers-reduced-motion:reduce){.acai-choice-image img{animation:none!important}}
+
+
+/* Interação corrigida: hover no desktop e seleção persistente por toque no celular */
+.acai-selection-stage { position:relative; isolation:isolate; }
+.acai-choice { cursor:pointer; pointer-events:auto; }
+.acai-choice.is-center { z-index:30!important; }
+.acai-choice.is-left, .acai-choice.is-right { z-index:5!important; }
+.acai-choice:focus-visible { z-index:40!important; outline:2px solid #f0abfc!important; outline-offset:4px; }
+.acai-choice-image img { pointer-events:none; }
+@media (hover:hover) and (pointer:fine) {
+  .acai-choice:hover { z-index:40!important; }
+}
+@media (hover:none), (pointer:coarse) {
+  .acai-choice { -webkit-user-select:none; user-select:none; }
+  .acai-choice:active { z-index:40!important; }
+}
