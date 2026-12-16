@@ -1,5 +1,4 @@
 import "./lib/error-capture";
-import { env as cloudflareEnv } from "cloudflare:workers";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -62,7 +61,6 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   if (url.pathname === "/api/orders" && request.method === "POST") {
     const storeSetting = await env.DB.prepare("SELECT value FROM settings WHERE key = 'store_open'").first<{ value: string }>();
     if (storeSetting?.value === "false") return json({ error: "A loja está fechada no momento. Volte em nosso próximo horário de atendimento." }, 409);
-    if (!env.MP_ACCESS_TOKEN) return json({ error: "O Mercado Pago ainda não foi configurado no Cloudflare. O pedido não foi enviado." }, 503);
     let body: any;
     try { body = await request.json(); } catch { return json({ error: "Dados do pedido inválidos." }, 400); }
     const customer = body?.customer ?? {};
@@ -266,9 +264,9 @@ function isH3SwallowedErrorBody(body: string): boolean {
 }
 
 export default {
-  async fetch(request: Request, options?: unknown) {
+  async fetch(request: Request, rawEnv: unknown, ctx: unknown) {
     try {
-      const env = cloudflareEnv as Env;
+      const env = rawEnv as Env;
       const requestPath = new URL(request.url).pathname;
       if (requestPath === "/api/health") {
         return json({
@@ -280,7 +278,7 @@ export default {
       const apiResponse = await api(request, env);
       if (apiResponse) return apiResponse;
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, options);
+      const response = await handler.fetch(request, rawEnv, ctx);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);
