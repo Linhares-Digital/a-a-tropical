@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 const bowls = [
-  { name: "Tropical Clássico", detail: "Açaí, banana e morango", image: "https://img0.didiglobal.com/static/soda_public/43945ee52bad1f6eacf4901aeb57ce67.jpg2167933698", tone: "classic" },
-  { name: "Morango Lovers", detail: "Açaí cremoso com morangos", image: "https://static-images.ifood.com.br/pratos/950e25a3-e223-403f-b06b-233a374368f1/202507260936_X707_i.jpg", tone: "berry" },
-  { name: "Tentação Tropical", detail: "Camadas e toppings especiais", image: "https://d1w7312wesee68.cloudfront.net/gzMYfcZpE5ZIKA964Vn6U2K9KNVKecHmvIzjd0onRXU/resize%3Afit%3A720%3A720/plain/s3%3A/toasttab/menu_service/restaurants/069aef3b-1e83-4080-80b3-299778e8fdbc/MenuItem/71f3d1f4-e8d7-4262-8d71-8cc4e2da762f.jpg", tone: "special" },
+  { name: "Tropical Clássico", detail: "Açaí, banana e granola", image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-e-banana-png/preview.webp", tone: "classic" },
+  { name: "Morango Lovers", detail: "Açaí, banana e mel", image: "https://cdn.imagensempng.com.br/images/acai-em-copo-com-banana-granola-e-mel-png/preview.webp", tone: "berry" },
+  { name: "Tentação Tropical", detail: "Açaí, granola, amendoim e mel", image: "https://cdn.imagensempng.com.br/images/copo-de-acai-com-granola-amendoim-e-mel-png/preview.webp", tone: "special" },
 ];
 
 export function InteractiveAcaiShowcase() {
