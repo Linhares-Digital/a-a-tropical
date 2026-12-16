@@ -66,6 +66,8 @@ async function api(request: Request, env: Env): Promise<Response | null> {
   }
 
   if (url.pathname === "/api/orders" && request.method === "POST") {
+    const storeSetting = await env.DB.prepare("SELECT value FROM settings WHERE key = 'store_open'").first<{ value: string }>();
+    if (storeSetting?.value === "false") return json({ error: "A loja está fechada no momento. Volte em nosso próximo horário de atendimento." }, 409);
     if (!env.MP_ACCESS_TOKEN) return json({ error: "O Mercado Pago ainda não foi configurado no Cloudflare. O pedido não foi enviado." }, 503);
     let body: any;
     try { body = await request.json(); } catch { return json({ error: "Dados do pedido inválidos." }, 400); }
@@ -176,6 +178,21 @@ async function api(request: Request, env: Env): Promise<Response | null> {
     if (!env.ADMIN_TOKEN) return json({ error: "Token administrativo não configurado no Cloudflare." }, 503);
     const authorization = request.headers.get("authorization") ?? "";
     if (authorization !== "Bearer " + env.ADMIN_TOKEN) return json({ error: "Acesso não autorizado." }, 401);
+    if (url.pathname === "/api/admin/settings" && request.method === "GET") {
+      const rows = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('delivery_fee', 'store_open')").all<{ key: string; value: string }>();
+      const values = Object.fromEntries(rows.results.map((row) => [row.key, row.value]));
+      return json({ deliveryFee: Math.max(0, Number(values.delivery_fee ?? 0) || 0), storeOpen: values.store_open !== "false" });
+    }
+    if (url.pathname === "/api/admin/settings" && request.method === "PATCH") {
+      const body: any = await request.json().catch(() => ({}));
+      if (body.deliveryFee != null && (!Number.isFinite(Number(body.deliveryFee)) || Number(body.deliveryFee) < 0 || Number(body.deliveryFee) > 500)) {
+        return json({ error: "A taxa de entrega deve estar entre R$ 0 e R$ 500." }, 400);
+      }
+      if (body.storeOpen != null && typeof body.storeOpen !== "boolean") return json({ error: "Estado da loja inválido." }, 400);
+      if (body.deliveryFee != null) await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('delivery_fee', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(Number(body.deliveryFee).toFixed(2))).run();
+      if (body.storeOpen != null) await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('store_open', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(body.storeOpen)).run();
+      return json({ ok: true });
+    }
     if (url.pathname === "/api/admin/orders" && request.method === "GET") {
       const result = await env.DB.prepare("SELECT id, customer_name, customer_phone, customer_address, fulfillment, total, status, payment_status, created_at FROM orders ORDER BY created_at DESC LIMIT 100").all();
       return json({ orders: result.results });
